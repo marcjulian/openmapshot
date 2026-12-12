@@ -19,7 +19,7 @@ describe('staticMapParamsSchema', () => {
     });
   });
 
-  it('parses optional bearing, pitch, @2x retina ratio, and webp/jpeg formats', () => {
+  it('parses optional bearing, pitch, @2x retina ratio, and webp/jpeg/avif formats', () => {
     const webp = staticMapParamsSchema.safeParse({
       style: 'bright',
       position: '-73.9857,40.7484,13.5,45,30',
@@ -47,6 +47,21 @@ describe('staticMapParamsSchema', () => {
         style: 'dark',
         position: { lon: 0, lat: 0, zoom: 0, bearing: 0, pitch: 0 },
         size: { width: 64, height: 1280, ratio: 1, format: 'jpeg' },
+      },
+    });
+
+    const avif = staticMapParamsSchema.safeParse({
+      style: 'fiord',
+      position: '9.9937,53.5511,13',
+      size: '400x250@2x.avif',
+    });
+
+    expect(avif).toEqual({
+      success: true,
+      data: {
+        style: 'fiord',
+        position: { lon: 9.9937, lat: 53.5511, zoom: 13, bearing: 0, pitch: 0 },
+        size: { width: 400, height: 250, ratio: 2, format: 'avif' },
       },
     });
   });

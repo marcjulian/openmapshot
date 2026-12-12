@@ -7,6 +7,7 @@ const CONTENT_TYPES: Record<ImageFormat, string> = {
   png: 'image/png',
   webp: 'image/webp',
   jpeg: 'image/jpeg',
+  avif: 'image/avif',
 };
 
 export interface RenderMapInput {
@@ -83,6 +84,9 @@ export async function renderStaticMap({
       break;
     case 'jpeg':
       encoded = await image.jpeg().toBuffer();
+      break;
+    case 'avif':
+      encoded = await image.avif().toBuffer();
       break;
   }
 

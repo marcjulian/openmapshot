@@ -4,7 +4,7 @@ export const ALLOWED_STYLES = ['liberty', 'bright', 'positron', 'dark', 'fiord']
 
 export type MapStyle = (typeof ALLOWED_STYLES)[number];
 
-export const ALLOWED_FORMATS = ['png', 'webp', 'jpeg'] as const;
+export const ALLOWED_FORMATS = ['png', 'webp', 'jpeg', 'avif'] as const;
 
 export type ImageFormat = (typeof ALLOWED_FORMATS)[number];
 

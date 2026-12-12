@@ -108,7 +108,7 @@ describe('static map API (Hamburg examples)', () => {
     await writeFile(outputPath, buffer);
   });
 
-  it('renders Hamburg as @2x retina WebP and JPEG', async () => {
+  it('renders Hamburg as @2x retina WebP, JPEG, and AVIF', async () => {
     const webpRes = await fetch(
       `${baseUrl}/v1/static/liberty/${HAMBURG_POSITION},20,30/400x250@2x.webp`,
     );
@@ -126,5 +126,14 @@ describe('static map API (Hamburg examples)', () => {
     expect(jpegMeta.format).toBe('jpeg');
     expect(jpegMeta.width).toBe(400);
     expect(jpegMeta.height).toBe(250);
+
+    const avifRes = await fetch(`${baseUrl}/v1/static/fiord/${HAMBURG_POSITION}/400x250.avif`);
+    expect(avifRes.status).toBe(200);
+    expect(avifRes.headers.get('content-type')).toBe('image/avif');
+    const avifMeta = await sharp(Buffer.from(await avifRes.arrayBuffer())).metadata();
+    expect(avifMeta.format).toBe('heif');
+    expect(avifMeta.compression).toBe('av1');
+    expect(avifMeta.width).toBe(400);
+    expect(avifMeta.height).toBe(250);
   });
 });

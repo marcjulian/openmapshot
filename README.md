@@ -24,9 +24,9 @@ GET /v1/static/:style/:position/:size
 | ---------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `style`    | OpenFreeMap style name                     | `liberty`, `bright`, `positron`, `dark`, `fiord`                                                                                   |
 | `position` | `{lon},{lat},{zoom}[,{bearing}[,{pitch}]]` | `lon`: `-180..180`, `lat`: `-85.0511..85.0511`, `zoom`: `0..20`, `bearing`: `0..360` (default `0`), `pitch`: `0..60` (default `0`) |
-| `size`     | `{width}x{height}[@2x].{format}`           | `width`, `height`: `64..1280`, optional `@2x` retina scale, `format`: `png`, `webp`, `jpeg`                                        |
+| `size`     | `{width}x{height}[@2x].{format}`           | `width`, `height`: `64..1280`, optional `@2x` retina scale, `format`: `png`, `webp`, `jpeg`, `avif`                                |
 
-Responses include `Content-Type` (`image/png`, `image/webp`, or `image/jpeg`) and `Cache-Control: public, max-age=86400, immutable`.
+Responses include `Content-Type` (`image/png`, `image/webp`, `image/jpeg`, or `image/avif`) and `Cache-Control: public, max-age=86400, immutable`.
 
 ### Health Check
 
