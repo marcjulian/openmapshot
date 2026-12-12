@@ -1,0 +1,60 @@
+# syntax=docker/dockerfile:1
+
+FROM ubuntu:24.04 AS base
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install Node.js 22 and runtime libraries required by MapLibre GL Native + Xvfb
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    gnupg \
+    libcurl4 \
+    libegl1 \
+    libgl1 \
+    libgl1-mesa-dri \
+    libglx-mesa0 \
+    libicu74 \
+    libjpeg-turbo8 \
+    libopengl0 \
+    libpng16-16t64 \
+    libuv1 \
+    libwebp7 \
+    libx11-6 \
+    xauth \
+    xvfb \
+  && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+  && apt-get install -y --no-install-recommends nodejs \
+  && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# --- Build Stage ---
+FROM base AS builder
+
+RUN npm install -g pnpm@12.28.0
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+
+COPY nitro.config.ts tsconfig.json ./
+COPY server ./server
+
+RUN pnpm run build
+
+# --- Production Runtime Stage ---
+FROM base AS runner
+
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=3000 \
+    LIBGL_ALWAYS_SOFTWARE=1
+
+COPY --from=builder /app/.output ./.output
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:3000/health || exit 1
+
+CMD ["xvfb-run", "--auto-servernum", "--server-args=-screen 0 1280x1280x24 -ac +extension GLX +render -noreset", "node", ".output/server/index.mjs"]

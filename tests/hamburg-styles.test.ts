@@ -1,0 +1,130 @@
+import { type ChildProcess, spawn } from 'node:child_process';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { resolve } from 'node:path';
+import sharp from 'sharp';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ALLOWED_STYLES } from '../server/utils/validation';
+
+const HAMBURG_POSITION = '9.9937,53.5511,13';
+const EXAMPLES_DIR = resolve(process.cwd(), 'examples');
+
+function getAvailablePort(): Promise<number> {
+  return new Promise((resolvePort, reject) => {
+    const srv = createServer();
+    srv.unref();
+    srv.on('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const address = srv.address();
+      if (!address || typeof address === 'string') {
+        srv.close(() => reject(new Error('Could not determine free port')));
+        return;
+      }
+      const { port } = address;
+      srv.close(() => resolvePort(port));
+    });
+  });
+}
+
+async function waitForHealth(baseUrl: string): Promise<void> {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    try {
+      const res = await fetch(`${baseUrl}/health`);
+      if (res.ok) {
+        return;
+      }
+    } catch {
+      // Server still starting
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`Nitro server at ${baseUrl} did not become ready in time`);
+}
+
+describe('static map API (Hamburg examples)', () => {
+  let serverProcess: ChildProcess;
+  let baseUrl: string;
+
+  beforeAll(async () => {
+    const port = await getAvailablePort();
+    baseUrl = `http://127.0.0.1:${port}`;
+    await mkdir(EXAMPLES_DIR, { recursive: true });
+
+    const nitroBin = resolve(process.cwd(), 'node_modules/.bin/nitro');
+    serverProcess = spawn(nitroBin, ['serve', '--host=127.0.0.1', `--port=${port}`], {
+      cwd: process.cwd(),
+      stdio: 'pipe',
+    });
+
+    await waitForHealth(baseUrl);
+  });
+
+  afterAll(async () => {
+    if (!serverProcess || serverProcess.killed) {
+      return;
+    }
+    await new Promise<void>((resolveExit) => {
+      serverProcess.once('exit', () => resolveExit());
+      serverProcess.kill('SIGTERM');
+    });
+  });
+
+  it('returns ok from GET /health', async () => {
+    const res = await fetch(`${baseUrl}/health`);
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ status: 'ok' });
+  });
+
+  it('returns 400 JSON for invalid parameters', async () => {
+    const res = await fetch(`${baseUrl}/v1/static/unknown/${HAMBURG_POSITION}/800x500.png`);
+    expect(res.status).toBe(400);
+    expect(res.headers.get('content-type')).toContain('application/json');
+    const body = (await res.json()) as {
+      error: boolean;
+      status: number;
+      message: string;
+      data: { issues: unknown[] };
+    };
+    expect(body.error).toBe(true);
+    expect(body.status).toBe(400);
+    expect(body.message).toBe('Validation failed');
+    expect(body.data.issues.length).toBeGreaterThan(0);
+  });
+
+  it.each(ALLOWED_STYLES)('renders Hamburg in %s style and saves example PNG', async (style) => {
+    const res = await fetch(`${baseUrl}/v1/static/${style}/${HAMBURG_POSITION}/800x500.png`);
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('image/png');
+    expect(res.headers.get('cache-control')).toBe('public, max-age=86400, immutable');
+
+    const buffer = Buffer.from(await res.arrayBuffer());
+    const metadata = await sharp(buffer).metadata();
+    expect(metadata.format).toBe('png');
+    expect(metadata.width).toBe(800);
+    expect(metadata.height).toBe(500);
+
+    const outputPath = resolve(EXAMPLES_DIR, `hamburg-${style}.png`);
+    await writeFile(outputPath, buffer);
+  });
+
+  it('renders Hamburg as @2x retina WebP and JPEG', async () => {
+    const webpRes = await fetch(
+      `${baseUrl}/v1/static/liberty/${HAMBURG_POSITION},20,30/400x250@2x.webp`,
+    );
+    expect(webpRes.status).toBe(200);
+    expect(webpRes.headers.get('content-type')).toBe('image/webp');
+    const webpMeta = await sharp(Buffer.from(await webpRes.arrayBuffer())).metadata();
+    expect(webpMeta.format).toBe('webp');
+    expect(webpMeta.width).toBe(800);
+    expect(webpMeta.height).toBe(500);
+
+    const jpegRes = await fetch(`${baseUrl}/v1/static/dark/${HAMBURG_POSITION}/400x250.jpeg`);
+    expect(jpegRes.status).toBe(200);
+    expect(jpegRes.headers.get('content-type')).toBe('image/jpeg');
+    const jpegMeta = await sharp(Buffer.from(await jpegRes.arrayBuffer())).metadata();
+    expect(jpegMeta.format).toBe('jpeg');
+    expect(jpegMeta.width).toBe(400);
+    expect(jpegMeta.height).toBe(250);
+  });
+});

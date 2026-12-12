@@ -1,0 +1,11 @@
+node_modules
+.output
+.nitro
+.data
+.git
+.env
+.env.*
+dist
+examples
+tests
+*.log

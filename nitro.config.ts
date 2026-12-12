@@ -1,5 +1,7 @@
-import { defineConfig } from "nitro";
+import { defineConfig } from 'nitro';
 
 export default defineConfig({
-  serverDir: "./server",
+  preset: 'node-server',
+  serverDir: './server',
+  traceDeps: ['@maplibre/maplibre-gl-native*', 'sharp*'],
 });

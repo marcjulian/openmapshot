@@ -1,0 +1,3 @@
+allowBuilds:
+  '@maplibre/maplibre-gl-native': true
+  sharp: true
