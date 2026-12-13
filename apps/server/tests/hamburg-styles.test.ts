@@ -109,7 +109,7 @@ describe('static map API (Hamburg examples)', () => {
     await writeFile(outputPath, buffer);
   });
 
-  it('renders Hamburg as @2x retina WebP, JPEG, and AVIF', async () => {
+  it('renders Hamburg as @2x retina WebP, JPEG/JPG, and AVIF', async () => {
     const webpRes = await fetch(
       `${baseUrl}/v1/static/liberty/${HAMBURG_POSITION},20,30/400x250@2x.webp`,
     );
@@ -120,13 +120,13 @@ describe('static map API (Hamburg examples)', () => {
     expect(webpMeta.width).toBe(800);
     expect(webpMeta.height).toBe(500);
 
-    const jpegRes = await fetch(`${baseUrl}/v1/static/dark/${HAMBURG_POSITION}/400x250.jpeg`);
-    expect(jpegRes.status).toBe(200);
-    expect(jpegRes.headers.get('content-type')).toBe('image/jpeg');
-    const jpegMeta = await sharp(Buffer.from(await jpegRes.arrayBuffer())).metadata();
-    expect(jpegMeta.format).toBe('jpeg');
-    expect(jpegMeta.width).toBe(400);
-    expect(jpegMeta.height).toBe(250);
+    const jpgRes = await fetch(`${baseUrl}/v1/static/dark/${HAMBURG_POSITION}/400x250.jpg`);
+    expect(jpgRes.status).toBe(200);
+    expect(jpgRes.headers.get('content-type')).toBe('image/jpeg');
+    const jpgMeta = await sharp(Buffer.from(await jpgRes.arrayBuffer())).metadata();
+    expect(jpgMeta.format).toBe('jpeg');
+    expect(jpgMeta.width).toBe(400);
+    expect(jpgMeta.height).toBe(250);
 
     const avifRes = await fetch(`${baseUrl}/v1/static/fiord/${HAMBURG_POSITION}/400x250.avif`);
     expect(avifRes.status).toBe(200);
@@ -136,5 +136,27 @@ describe('static map API (Hamburg examples)', () => {
     expect(avifMeta.compression).toBe('av1');
     expect(avifMeta.width).toBe(400);
     expect(avifMeta.height).toBe(250);
+  });
+
+  it('supports latlng=true, attribution corners/false, and minimum 64x64 dimensions', async () => {
+    const latlngRes = await fetch(
+      `${baseUrl}/v1/static/liberty/53.5511,9.9937,13/300x200.png?latlng=true&attribution=topleft`,
+    );
+    expect(latlngRes.status).toBe(200);
+    expect(latlngRes.headers.get('content-type')).toBe('image/png');
+    const latlngMeta = await sharp(Buffer.from(await latlngRes.arrayBuffer())).metadata();
+    expect(latlngMeta.width).toBe(300);
+    expect(latlngMeta.height).toBe(200);
+
+    const noAttrRes = await fetch(
+      `${baseUrl}/v1/static/positron/${HAMBURG_POSITION}/64x64.png?attribution=false`,
+    );
+    expect(noAttrRes.status).toBe(200);
+
+    const tinyAttrRes = await fetch(`${baseUrl}/v1/static/positron/${HAMBURG_POSITION}/64x64.png`);
+    expect(tinyAttrRes.status).toBe(200);
+    const tinyMeta = await sharp(Buffer.from(await tinyAttrRes.arrayBuffer())).metadata();
+    expect(tinyMeta.width).toBe(64);
+    expect(tinyMeta.height).toBe(64);
   });
 });

@@ -21,6 +21,7 @@ const imageUrl = openmapshot.centered([9.9937, 53.5511], 13, {
   format: 'webp',
   bearing: 20,
   pitch: 30,
+  attribution: 'bottomright',
 });
 // https://maps.example.com/v1/static/liberty/9.9937,53.5511,13,20,30/800x500@2x.webp
 ```

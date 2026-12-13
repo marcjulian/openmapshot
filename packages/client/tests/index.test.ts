@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ATTRIBUTION_POSITIONS,
   IMAGE_FORMATS,
   MapStyle,
   centered,
   createOpenMapShot,
+  type AttributionOption,
   type ImageFormat,
   type MapStyleName,
 } from '../src/index';
@@ -18,43 +20,39 @@ describe('centered', () => {
   });
 
   it('normalizes trailing slashes and preserves base path prefixes', () => {
-    const rootSlash = centered([2.2945, 48.8584], 14, {
-      baseUrl: 'https://maps.example.com///',
-    });
-    expect(rootSlash).toBe(
-      'https://maps.example.com/v1/static/liberty/2.2945,48.8584,14/800x600.png',
-    );
+    expect(
+      centered([2.2945, 48.8584], 14, {
+        baseUrl: 'https://maps.example.com///',
+      }),
+    ).toBe('https://maps.example.com/v1/static/liberty/2.2945,48.8584,14/800x600.png');
 
-    const subpath = centered([2.2945, 48.8584], 14, {
-      baseUrl: 'http://localhost:3000/static-maps/',
-    });
-    expect(subpath).toBe(
-      'http://localhost:3000/static-maps/v1/static/liberty/2.2945,48.8584,14/800x600.png',
-    );
+    expect(
+      centered([2.2945, 48.8584], 14, {
+        baseUrl: 'http://localhost:3000/static-maps/',
+      }),
+    ).toBe('http://localhost:3000/static-maps/v1/static/liberty/2.2945,48.8584,14/800x600.png');
   });
 
   it.each(Object.values(MapStyle))('supports style %s', (style) => {
-    const url = centered([9.9937, 53.5511], 13, {
-      baseUrl: 'https://maps.example.com',
-      style,
-    });
-
-    expect(url).toBe(`https://maps.example.com/v1/static/${style}/9.9937,53.5511,13/800x600.png`);
+    expect(
+      centered([9.9937, 53.5511], 13, {
+        baseUrl: 'https://maps.example.com',
+        style,
+      }),
+    ).toBe(`https://maps.example.com/v1/static/${style}/9.9937,53.5511,13/800x600.png`);
   });
 
   it.each(IMAGE_FORMATS)('supports format %s', (format) => {
-    const url = centered([9.9937, 53.5511], 13, {
-      baseUrl: 'https://maps.example.com',
-      format,
-    });
-
-    expect(url).toBe(
-      `https://maps.example.com/v1/static/liberty/9.9937,53.5511,13/800x600.${format}`,
-    );
+    expect(
+      centered([9.9937, 53.5511], 13, {
+        baseUrl: 'https://maps.example.com',
+        format,
+      }),
+    ).toBe(`https://maps.example.com/v1/static/liberty/9.9937,53.5511,13/800x600.${format}`);
   });
 
-  it('supports hiDPI (@2x), custom dimensions, bearing, and pitch', () => {
-    const url = centered([-73.9857, 40.7484], 13.5, {
+  it('supports hiDPI (@2x), custom dimensions, bearing, pitch, latlng, and attribution', () => {
+    const url = centered([53.5511, 9.9937], 13.5, {
       baseUrl: 'https://maps.example.com',
       style: MapStyle.BRIGHT,
       width: 600,
@@ -63,38 +61,50 @@ describe('centered', () => {
       format: 'webp',
       bearing: 30,
       pitch: 45,
+      latlng: true,
+      attribution: 'topleft',
     });
 
     expect(url).toBe(
-      'https://maps.example.com/v1/static/bright/-73.9857,40.7484,13.5,30,45/600x400@2x.webp',
+      'https://maps.example.com/v1/static/bright/53.5511,9.9937,13.5,30,45/600x400@2x.webp?latlng=true&attribution=topleft',
     );
   });
 
-  it('includes bearing and pitch when only one of them is non-zero', () => {
-    const bearingOnly = centered([0, 0], 5, {
-      baseUrl: 'https://maps.example.com',
-      bearing: 90,
-    });
-    expect(bearingOnly).toBe('https://maps.example.com/v1/static/liberty/0,0,5,90,0/800x600.png');
+  it('supports attribution=false and all attribution corners', () => {
+    const base = { baseUrl: 'https://maps.example.com' };
 
-    const pitchOnly = centered([0, 0], 5, {
-      baseUrl: 'https://maps.example.com',
-      pitch: 25,
-    });
-    expect(pitchOnly).toBe('https://maps.example.com/v1/static/liberty/0,0,5,0,25/800x600.png');
+    expect(centered([0, 0], 5, { ...base, attribution: false })).toBe(
+      'https://maps.example.com/v1/static/liberty/0,0,5/800x600.png?attribution=false',
+    );
+
+    for (const pos of ATTRIBUTION_POSITIONS) {
+      const url = centered([0, 0], 5, { ...base, attribution: pos });
+      const expected =
+        pos === 'bottomright'
+          ? 'https://maps.example.com/v1/static/liberty/0,0,5/800x600.png'
+          : `https://maps.example.com/v1/static/liberty/0,0,5/800x600.png?attribution=${pos}`;
+      expect(url).toBe(expected);
+    }
   });
 
-  it('throws on invalid baseUrl values', () => {
+  it('validates lat/lon properly when latlng is true', () => {
+    const base = { baseUrl: 'https://maps.example.com', latlng: true };
+
+    expect(() => centered([95, 10], 5, base)).toThrow(RangeError);
+    expect(centered([53.55, 130], 5, base)).toBe(
+      'https://maps.example.com/v1/static/liberty/53.55,130,5/800x600.png?latlng=true',
+    );
+  });
+
+  it('throws on invalid baseUrl or out-of-range options', () => {
+    const base = { baseUrl: 'https://maps.example.com' };
+
     expect(() => centered([0, 0], 5, { baseUrl: '' })).toThrow(TypeError);
     expect(() => centered([0, 0], 5, { baseUrl: 'not-a-url' })).toThrow(TypeError);
     expect(() => centered([0, 0], 5, { baseUrl: 'ftp://maps.example.com' })).toThrow(TypeError);
     expect(() => centered([0, 0], 5, { baseUrl: 'https://maps.example.com?foo=bar' })).toThrow(
       TypeError,
     );
-  });
-
-  it('throws on out-of-range coordinates, zoom, camera angles, dimensions, style, or format', () => {
-    const base = { baseUrl: 'https://maps.example.com' };
 
     expect(() => centered([181, 0], 5, base)).toThrow(RangeError);
     expect(() => centered([0, 86], 5, base)).toThrow(RangeError);
@@ -102,7 +112,7 @@ describe('centered', () => {
     expect(() => centered([0, 0], 5, { ...base, bearing: 361 })).toThrow(RangeError);
     expect(() => centered([0, 0], 5, { ...base, pitch: 61 })).toThrow(RangeError);
     expect(() => centered([0, 0], 5, { ...base, width: 32 })).toThrow(RangeError);
-    expect(() => centered([0, 0], 5, { ...base, height: 1281 })).toThrow(RangeError);
+    expect(() => centered([0, 0], 5, { ...base, height: 2049 })).toThrow(RangeError);
     expect(() => centered([0, 0], 5, { ...base, width: 400.5 })).toThrow(RangeError);
     expect(() => centered([0, 0], 5, { ...base, style: 'satellite' as MapStyleName })).toThrow(
       RangeError,
@@ -110,32 +120,35 @@ describe('centered', () => {
     expect(() => centered([0, 0], 5, { ...base, format: 'gif' as ImageFormat })).toThrow(
       RangeError,
     );
+    expect(() =>
+      centered([0, 0], 5, { ...base, attribution: 'middle' as AttributionOption }),
+    ).toThrow(RangeError);
   });
 });
 
 describe('createOpenMapShot', () => {
   it('binds a domain and optional defaults for repeated calls', () => {
-    const client = createOpenMapShot({
+    const openmapshot = createOpenMapShot({
       baseUrl: 'https://maps.example.com/',
       defaultStyle: MapStyle.FIORD,
       defaultFormat: 'avif',
+      defaultAttribution: 'bottomleft',
+      maxDimension: 4096,
     });
 
-    expect(client.baseUrl).toBe('https://maps.example.com');
+    expect(openmapshot.baseUrl).toBe('https://maps.example.com');
 
-    expect(client.centered([9.9937, 53.5511], 13)).toBe(
-      'https://maps.example.com/v1/static/fiord/9.9937,53.5511,13/800x600.avif',
+    expect(openmapshot.centered([9.9937, 53.5511], 13, { width: 3000, height: 2500 })).toBe(
+      'https://maps.example.com/v1/static/fiord/9.9937,53.5511,13/3000x2500.avif?attribution=bottomleft',
     );
 
     expect(
-      client.centered([9.9937, 53.5511], 13, {
+      openmapshot.centered([9.9937, 53.5511], 13, {
         style: MapStyle.POSITRON,
-        format: 'png',
-        width: 800,
-        height: 500,
-        hiDPI: true,
+        format: 'jpg',
+        attribution: 'bottomright',
       }),
-    ).toBe('https://maps.example.com/v1/static/positron/9.9937,53.5511,13/800x500@2x.png');
+    ).toBe('https://maps.example.com/v1/static/positron/9.9937,53.5511,13/800x600.jpg');
   });
 
   it('validates baseUrl and defaults eagerly when creating the client', () => {
@@ -151,6 +164,15 @@ describe('createOpenMapShot', () => {
         baseUrl: 'https://maps.example.com',
         defaultFormat: 'bmp' as ImageFormat,
       }),
+    ).toThrow(RangeError);
+    expect(() =>
+      createOpenMapShot({
+        baseUrl: 'https://maps.example.com',
+        defaultAttribution: 'center' as AttributionOption,
+      }),
+    ).toThrow(RangeError);
+    expect(() =>
+      createOpenMapShot({ baseUrl: 'https://maps.example.com', maxDimension: 32 }),
     ).toThrow(RangeError);
   });
 });

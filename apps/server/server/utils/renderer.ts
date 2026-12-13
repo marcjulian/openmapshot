@@ -1,7 +1,8 @@
 import mbgl from '@maplibre/maplibre-gl-native';
 import sharp from 'sharp';
-import type { ImageFormat, ParsedPosition, ParsedSize } from './validation';
+import { createAttributionOverlay } from './attribution';
 import type { StyleJSON } from './styles';
+import type { AttributionOption, ImageFormat, ParsedPosition, ParsedSize } from './validation';
 
 const CONTENT_TYPES: Record<ImageFormat, string> = {
   png: 'image/png',
@@ -14,6 +15,7 @@ export interface RenderMapInput {
   style: StyleJSON;
   position: ParsedPosition;
   size: ParsedSize;
+  attribution?: AttributionOption;
 }
 
 export interface RenderedMap {
@@ -25,6 +27,7 @@ export async function renderStaticMap({
   style,
   position,
   size,
+  attribution = 'bottomright',
 }: RenderMapInput): Promise<RenderedMap> {
   const { lon, lat, zoom, bearing, pitch } = position;
   const { width, height, ratio, format } = size;
@@ -65,7 +68,7 @@ export async function renderStaticMap({
   const pixelWidth = width * ratio;
   const pixelHeight = height * ratio;
 
-  const image = sharp(rawBuffer, {
+  let image = sharp(rawBuffer, {
     raw: {
       width: pixelWidth,
       height: pixelHeight,
@@ -73,6 +76,12 @@ export async function renderStaticMap({
       premultiplied: true,
     },
   });
+
+  if (attribution !== false) {
+    image = image.composite([
+      createAttributionOverlay(attribution, pixelWidth, pixelHeight, ratio),
+    ]);
+  }
 
   let encoded: Buffer;
   switch (format) {

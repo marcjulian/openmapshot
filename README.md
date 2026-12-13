@@ -20,11 +20,18 @@ Minimal, open-source static map rendering API built with [Nitro.js](https://nitr
 GET /v1/static/:style/:position/:size
 ```
 
-| Parameter  | Format                                     | Constraints                                                                                                                        |
-| ---------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `style`    | OpenFreeMap style name                     | `liberty`, `bright`, `positron`, `dark`, `fiord`                                                                                   |
-| `position` | `{lon},{lat},{zoom}[,{bearing}[,{pitch}]]` | `lon`: `-180..180`, `lat`: `-85.0511..85.0511`, `zoom`: `0..20`, `bearing`: `0..360` (default `0`), `pitch`: `0..60` (default `0`) |
-| `size`     | `{width}x{height}[@2x].{format}`           | `width`, `height`: `64..1280`, optional `@2x` retina scale, `format`: `png`, `webp`, `jpeg`, `avif`                                |
+| Parameter  | Format                                     | Constraints                                                                                                                         |
+| ---------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `style`    | OpenFreeMap style name                     | `liberty`, `bright`, `positron`, `dark`, `fiord`                                                                                    |
+| `position` | `{lon},{lat},{zoom}[,{bearing}[,{pitch}]]` | `lon`: `-180..180`, `lat`: `-85.0511..85.0511`, `zoom`: `0..20`, `bearing`: `0..360` (default `0`), `pitch`: `0..60` (default `0`)  |
+| `size`     | `{width}x{height}[@2x].{format}`           | `width`, `height`: `64..MAX_DIMENSION` (default `2048`), optional `@2x` retina scale, `format`: `png`, `webp`, `jpg`/`jpeg`, `avif` |
+
+Query parameters:
+
+| Parameter     | Values                                                              | Default       | Description                                                                           |
+| ------------- | ------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------- |
+| `latlng`      | `true` \| `false`                                                   | `false`       | Interpret `position` coordinates as `lat,lon` instead of `lon,lat`                    |
+| `attribution` | `bottomright` \| `bottomleft` \| `topleft` \| `topright` \| `false` | `bottomright` | Corner for the `OpenFreeMap © OpenStreetMap` attribution badge, or `false` to disable |
 
 Responses include `Content-Type` (`image/png`, `image/webp`, `image/jpeg`, or `image/avif`) and `Cache-Control: public, max-age=86400, immutable`.
 
@@ -41,6 +48,7 @@ Returns `{ "status": "ok" }`.
 | Variable               | Default                         | Description                                                      |
 | ---------------------- | ------------------------------- | ---------------------------------------------------------------- |
 | `OPENFREEMAP_BASE_URL` | `https://tiles.openfreemap.org` | Base URL used to fetch `${OPENFREEMAP_BASE_URL}/styles/${style}` |
+| `MAX_DIMENSION`        | `2048`                          | Maximum allowed logical image `width` and `height` (px)          |
 | `HOST`                 | `0.0.0.0`                       | Bind host for the production Node server                         |
 | `PORT`                 | `3000`                          | Bind port for the production Node server                         |
 
@@ -109,7 +117,7 @@ curl -fsS "http://localhost:3000/health"
 Use [`@openmapshot/client`](packages/client/README.md) to build typed static map URLs against your `openmapshot` domain:
 
 ```ts
-import { MapStyle, createOpenMapShot } from '@openmapshot/client';
+import { MapStyle, centered, createOpenMapShot } from '@openmapshot/client';
 
 const openmapshot = createOpenMapShot({
   baseUrl: 'https://maps.example.com',
@@ -121,5 +129,11 @@ const url = openmapshot.centered([9.9937, 53.5511], 13, {
   height: 500,
   hiDPI: true,
   format: 'avif',
+});
+
+// Or standalone without creating a client instance
+const standaloneUrl = centered([9.9937, 53.5511], 13, {
+  baseUrl: 'https://maps.example.com',
+  style: 'fiord',
 });
 ```

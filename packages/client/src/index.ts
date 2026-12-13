@@ -8,18 +8,23 @@ export const MapStyle = {
 
 export type MapStyleName = (typeof MapStyle)[keyof typeof MapStyle];
 
-export const IMAGE_FORMATS = ['png', 'webp', 'jpeg', 'avif'] as const;
+export const IMAGE_FORMATS = ['png', 'webp', 'jpeg', 'jpg', 'avif'] as const;
 
 export type ImageFormat = (typeof IMAGE_FORMATS)[number];
 
-export type Position = readonly [lon: number, lat: number];
+export const ATTRIBUTION_POSITIONS = ['bottomright', 'bottomleft', 'topleft', 'topright'] as const;
+
+export type AttributionPosition = (typeof ATTRIBUTION_POSITIONS)[number];
+export type AttributionOption = AttributionPosition | false;
+
+export type Position = readonly [first: number, second: number];
 
 export interface StaticMapOptions {
   /** OpenFreeMap style name (default: 'liberty') */
   style?: MapStyleName;
-  /** Output width in logical pixels, 64..1280 (default: 800) */
+  /** Output width in logical pixels, 64..maxDimension (default: 800) */
   width?: number;
-  /** Output height in logical pixels, 64..1280 (default: 600) */
+  /** Output height in logical pixels, 64..maxDimension (default: 600) */
   height?: number;
   /** Render at 2x retina pixel density (@2x) (default: false) */
   hiDPI?: boolean;
@@ -29,32 +34,46 @@ export interface StaticMapOptions {
   bearing?: number;
   /** Camera pitch in degrees, 0..60 (default: 0) */
   pitch?: number;
+  /** Interpret coordinate pairs as [lat, lon] instead of [lon, lat] (default: false) */
+  latlng?: boolean;
+  /** Position of the OpenFreeMap © OpenStreetMap attribution badge, or false to disable */
+  attribution?: AttributionOption;
 }
 
 export interface CenteredOptions extends StaticMapOptions {
   /** Base URL of your openmapshot instance (e.g. "https://maps.example.com") */
   baseUrl: string;
+  /** Maximum allowed logical width/height in px (default: 2048) */
+  maxDimension?: number;
 }
 
 export interface OpenMapShotClientOptions {
   /** Base URL of your openmapshot instance (e.g. "https://maps.example.com") */
   baseUrl: string;
-  /** Default OpenFreeMap style when omitted in centered() calls */
+  /** Default OpenFreeMap style when omitted in URL builder calls */
   defaultStyle?: MapStyleName;
-  /** Default image format when omitted in centered() calls */
+  /** Default image format when omitted in URL builder calls */
   defaultFormat?: ImageFormat;
+  /** Default attribution badge placement (default: 'bottomright') */
+  defaultAttribution?: AttributionOption;
+  /** Maximum allowed logical width/height in px (default: 2048) */
+  maxDimension?: number;
 }
 
 export interface OpenMapShotClient {
   readonly baseUrl: string;
-  centered: (center: Position, zoom: number, options?: StaticMapOptions) => string;
+  centered: (position: Position, zoom: number, options?: StaticMapOptions) => string;
 }
 
 const ALLOWED_STYLES = new Set<string>(Object.values(MapStyle));
 const ALLOWED_FORMATS = new Set<string>(IMAGE_FORMATS);
+const ALLOWED_ATTRIBUTION = new Set<string>(ATTRIBUTION_POSITIONS);
 
+const MIN_DIMENSION = 64;
+const DEFAULT_MAX_DIMENSION = 2048;
 const DEFAULT_STYLE: MapStyleName = MapStyle.LIBERTY;
 const DEFAULT_FORMAT: ImageFormat = 'png';
+const DEFAULT_ATTRIBUTION: AttributionOption = 'bottomright';
 const DEFAULT_WIDTH = 800;
 const DEFAULT_HEIGHT = 600;
 
@@ -111,13 +130,19 @@ function assertFormat(format: string): asserts format is ImageFormat {
   }
 }
 
+function assertAttribution(attribution: AttributionOption): void {
+  if (attribution !== false && !ALLOWED_ATTRIBUTION.has(attribution)) {
+    throw new RangeError(
+      `attribution must be one of: ${[...ATTRIBUTION_POSITIONS, 'false'].join(', ')}, got "${String(attribution)}"`,
+    );
+  }
+}
+
 /**
  * Build a centered static map image URL for an openmapshot server.
  */
-export function centered(center: Position, zoom: number, options: CenteredOptions): string {
+export function centered(position: Position, zoom: number, options: CenteredOptions): string {
   const baseUrl = normalizeBaseUrl(options.baseUrl);
-  const [lon, lat] = center;
-
   const style = options.style ?? DEFAULT_STYLE;
   const width = options.width ?? DEFAULT_WIDTH;
   const height = options.height ?? DEFAULT_HEIGHT;
@@ -125,47 +150,74 @@ export function centered(center: Position, zoom: number, options: CenteredOption
   const format = options.format ?? DEFAULT_FORMAT;
   const bearing = options.bearing ?? 0;
   const pitch = options.pitch ?? 0;
+  const latlng = options.latlng ?? false;
+  const attribution = options.attribution ?? DEFAULT_ATTRIBUTION;
+  const maxDimension = options.maxDimension ?? DEFAULT_MAX_DIMENSION;
 
   assertStyle(style);
   assertFormat(format);
+  assertAttribution(attribution);
+  assertIntRange('maxDimension', maxDimension, MIN_DIMENSION, Number.MAX_SAFE_INTEGER);
+
+  const [first, second] = position;
+  const lon = latlng ? second : first;
+  const lat = latlng ? first : second;
+
   assertRange('lon', lon, -180, 180);
   assertRange('lat', lat, -85.0511, 85.0511);
   assertRange('zoom', zoom, 0, 20);
   assertRange('bearing', bearing, 0, 360);
   assertRange('pitch', pitch, 0, 60);
-  assertIntRange('width', width, 64, 1280);
-  assertIntRange('height', height, 64, 1280);
+  assertIntRange('width', width, MIN_DIMENSION, maxDimension);
+  assertIntRange('height', height, MIN_DIMENSION, maxDimension);
 
   const positionSegment =
     bearing === 0 && pitch === 0
-      ? `${lon},${lat},${zoom}`
-      : `${lon},${lat},${zoom},${bearing},${pitch}`;
+      ? `${first},${second},${zoom}`
+      : `${first},${second},${zoom},${bearing},${pitch}`;
 
   const scaleSuffix = hiDPI ? '@2x' : '';
   const sizeSegment = `${width}x${height}${scaleSuffix}.${format}`;
 
-  return `${baseUrl}/v1/static/${style}/${positionSegment}/${sizeSegment}`;
+  const params = new URLSearchParams();
+  if (latlng) {
+    params.set('latlng', 'true');
+  }
+  if (attribution !== DEFAULT_ATTRIBUTION) {
+    params.set('attribution', String(attribution));
+  }
+
+  const queryString = params.toString();
+  const suffix = queryString ? `?${queryString}` : '';
+
+  return `${baseUrl}/v1/static/${style}/${positionSegment}/${sizeSegment}${suffix}`;
 }
 
 /**
- * Create an openmapshot client bound to a specific server domain.
+ * Create a typed openmapshot URL builder bound to your server domain.
  */
 export function createOpenMapShot(options: OpenMapShotClientOptions): OpenMapShotClient {
   const baseUrl = normalizeBaseUrl(options.baseUrl);
   const defaultStyle = options.defaultStyle ?? DEFAULT_STYLE;
   const defaultFormat = options.defaultFormat ?? DEFAULT_FORMAT;
+  const defaultAttribution = options.defaultAttribution ?? DEFAULT_ATTRIBUTION;
+  const maxDimension = options.maxDimension ?? DEFAULT_MAX_DIMENSION;
 
   assertStyle(defaultStyle);
   assertFormat(defaultFormat);
+  assertAttribution(defaultAttribution);
+  assertIntRange('maxDimension', maxDimension, MIN_DIMENSION, Number.MAX_SAFE_INTEGER);
 
   return {
     baseUrl,
-    centered(center: Position, zoom: number, callOptions: StaticMapOptions = {}): string {
-      return centered(center, zoom, {
+    centered(position: Position, zoom: number, callOptions: StaticMapOptions = {}): string {
+      return centered(position, zoom, {
         ...callOptions,
         baseUrl,
+        maxDimension,
         style: callOptions.style ?? defaultStyle,
         format: callOptions.format ?? defaultFormat,
+        attribution: callOptions.attribution ?? defaultAttribution,
       });
     },
   };

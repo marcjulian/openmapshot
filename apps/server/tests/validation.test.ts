@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ALLOWED_STYLES, staticMapParamsSchema } from '../server/utils/validation';
+import {
+  ALLOWED_STYLES,
+  ATTRIBUTION_POSITIONS,
+  createStaticMapParamsSchema,
+  getMaxDimension,
+  staticMapParamsSchema,
+  staticMapQuerySchema,
+} from '../server/utils/validation';
 
 describe('staticMapParamsSchema', () => {
   it.each(ALLOWED_STYLES)('accepts valid style %s', (style) => {
@@ -19,7 +26,7 @@ describe('staticMapParamsSchema', () => {
     });
   });
 
-  it('parses optional bearing, pitch, @2x retina ratio, and webp/jpeg/avif formats', () => {
+  it('parses optional bearing, pitch, @2x retina ratio, jpg alias, and webp/jpeg/avif formats', () => {
     const webp = staticMapParamsSchema.safeParse({
       style: 'bright',
       position: '-73.9857,40.7484,13.5,45,30',
@@ -35,18 +42,18 @@ describe('staticMapParamsSchema', () => {
       },
     });
 
-    const jpeg = staticMapParamsSchema.safeParse({
+    const jpg = staticMapParamsSchema.safeParse({
       style: 'dark',
       position: '0,0,0',
-      size: '64x1280.jpeg',
+      size: '64x2048.jpg',
     });
 
-    expect(jpeg).toEqual({
+    expect(jpg).toEqual({
       success: true,
       data: {
         style: 'dark',
         position: { lon: 0, lat: 0, zoom: 0, bearing: 0, pitch: 0 },
-        size: { width: 64, height: 1280, ratio: 1, format: 'jpeg' },
+        size: { width: 64, height: 2048, ratio: 1, format: 'jpeg' },
       },
     });
 
@@ -66,11 +73,61 @@ describe('staticMapParamsSchema', () => {
     });
   });
 
+  it('swaps lat and lon when latlng is true', () => {
+    const schema = createStaticMapParamsSchema({ latlng: true });
+    const result = schema.safeParse({
+      style: 'liberty',
+      position: '53.5511,9.9937,13',
+      size: '800x500.png',
+    });
+
+    expect(result).toEqual({
+      success: true,
+      data: {
+        style: 'liberty',
+        position: { lon: 9.9937, lat: 53.5511, zoom: 13, bearing: 0, pitch: 0 },
+        size: { width: 800, height: 500, ratio: 1, format: 'png' },
+      },
+    });
+
+    const invalidLat = schema.safeParse({
+      style: 'liberty',
+      position: '95,10,13',
+      size: '800x500.png',
+    });
+    expect(invalidLat).toMatchObject({ success: false });
+  });
+
+  it('respects custom maxDimension option and MAX_DIMENSION env', () => {
+    const schema = createStaticMapParamsSchema({ maxDimension: 4096 });
+    expect(
+      schema.safeParse({
+        style: 'liberty',
+        position: '9.9937,53.5511,13',
+        size: '3000x2500.png',
+      }),
+    ).toMatchObject({ success: true });
+
+    const prev = process.env.MAX_DIMENSION;
+    try {
+      process.env.MAX_DIMENSION = '4096';
+      expect(getMaxDimension()).toBe(4096);
+      process.env.MAX_DIMENSION = 'invalid';
+      expect(getMaxDimension()).toBe(2048);
+    } finally {
+      if (prev === undefined) {
+        delete process.env.MAX_DIMENSION;
+      } else {
+        process.env.MAX_DIMENSION = prev;
+      }
+    }
+  });
+
   it('rejects unsupported styles, out-of-range coordinates, and invalid sizes', () => {
     const result = staticMapParamsSchema.safeParse({
       style: 'satellite',
       position: '181,-86,21,361,61',
-      size: '32x2000.gif',
+      size: '32x3000.gif',
     });
 
     expect(result).toMatchObject({ success: false });
@@ -100,5 +157,35 @@ describe('staticMapParamsSchema', () => {
     expect(result).toMatchObject({ success: false });
     const fields = result.success ? [] : result.error.issues.map((issue) => issue.path.join('.'));
     expect(fields).toEqual(expect.arrayContaining(['position.lat', 'size']));
+  });
+});
+
+describe('staticMapQuerySchema', () => {
+  it('applies defaults when query params are omitted', () => {
+    expect(staticMapQuerySchema.safeParse({})).toEqual({
+      success: true,
+      data: { latlng: false, attribution: 'bottomright' },
+    });
+  });
+
+  it('parses valid latlng and attribution values', () => {
+    expect(staticMapQuerySchema.safeParse({ latlng: 'true', attribution: 'false' })).toEqual({
+      success: true,
+      data: { latlng: true, attribution: false },
+    });
+
+    for (const pos of ATTRIBUTION_POSITIONS) {
+      expect(staticMapQuerySchema.safeParse({ attribution: pos })).toEqual({
+        success: true,
+        data: { latlng: false, attribution: pos },
+      });
+    }
+  });
+
+  it('rejects invalid latlng and attribution values', () => {
+    expect(staticMapQuerySchema.safeParse({ latlng: 'yes' })).toMatchObject({ success: false });
+    expect(staticMapQuerySchema.safeParse({ attribution: 'center' })).toMatchObject({
+      success: false,
+    });
   });
 });
