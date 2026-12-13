@@ -3,6 +3,8 @@ import {
   ATTRIBUTION_POSITIONS,
   IMAGE_FORMATS,
   MapStyle,
+  automatic,
+  bounded,
   centered,
   createOpenMapShot,
   type AttributionOption,
@@ -126,8 +128,95 @@ describe('centered', () => {
   });
 });
 
+describe('bounded', () => {
+  it('builds a bbox URL with default and custom padding', () => {
+    expect(
+      bounded([9.85, 53.48, 10.12, 53.62], {
+        baseUrl: 'https://maps.example.com',
+      }),
+    ).toBe('https://maps.example.com/v1/static/liberty/9.85,53.48,10.12,53.62/800x600.png');
+
+    expect(
+      bounded([9.85, 53.48, 10.12, 53.62], {
+        baseUrl: 'https://maps.example.com',
+        style: MapStyle.POSITRON,
+        padding: 20,
+        hiDPI: true,
+        format: 'webp',
+      }),
+    ).toBe(
+      'https://maps.example.com/v1/static/positron/9.85,53.48,10.12,53.62/800x600@2x.webp?padding=20',
+    );
+
+    expect(
+      bounded([9.85, 53.48, 10.12, 53.62], {
+        baseUrl: 'https://maps.example.com',
+        padding: [10, 20, 30, 40],
+      }),
+    ).toBe(
+      'https://maps.example.com/v1/static/liberty/9.85,53.48,10.12,53.62/800x600.png?padding=10%2C20%2C30%2C40',
+    );
+  });
+
+  it('supports latlng=true bounds ordering', () => {
+    expect(
+      bounded([53.48, 9.85, 53.62, 10.12], {
+        baseUrl: 'https://maps.example.com',
+        latlng: true,
+      }),
+    ).toBe(
+      'https://maps.example.com/v1/static/liberty/53.48,9.85,53.62,10.12/800x600.png?latlng=true',
+    );
+  });
+
+  it('rejects inverted bounds and oversized or negative padding', () => {
+    const base = { baseUrl: 'https://maps.example.com' };
+
+    expect(() => bounded([10.12, 53.48, 9.85, 53.62], base)).toThrow(RangeError);
+    expect(() => bounded([9.85, 53.62, 10.12, 53.48], base)).toThrow(RangeError);
+    expect(() => bounded([9.85, 53.48, 10.12, 53.62], { ...base, padding: -1 })).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      bounded([9.85, 53.48, 10.12, 53.62], { ...base, width: 200, height: 200, padding: 100 }),
+    ).toThrow(RangeError);
+  });
+});
+
+describe('automatic', () => {
+  it('builds an auto-fit URL with optional padding and style', () => {
+    expect(
+      automatic({
+        baseUrl: 'https://maps.example.com',
+      }),
+    ).toBe('https://maps.example.com/v1/static/liberty/auto/800x600.png');
+
+    expect(
+      automatic({
+        baseUrl: 'https://maps.example.com',
+        style: MapStyle.DARK,
+        padding: [20, 40, 60, 40],
+        attribution: 'bottomleft',
+      }),
+    ).toBe(
+      'https://maps.example.com/v1/static/dark/auto/800x600.png?attribution=bottomleft&padding=20%2C40%2C60%2C40',
+    );
+  });
+
+  it('rejects padding exceeding image dimensions', () => {
+    expect(() =>
+      automatic({
+        baseUrl: 'https://maps.example.com',
+        width: 100,
+        height: 100,
+        padding: 50,
+      }),
+    ).toThrow(RangeError);
+  });
+});
+
 describe('createOpenMapShot', () => {
-  it('binds a domain and optional defaults for repeated calls', () => {
+  it('binds a domain and optional defaults for centered, bounded, and automatic calls', () => {
     const openmapshot = createOpenMapShot({
       baseUrl: 'https://maps.example.com/',
       defaultStyle: MapStyle.FIORD,
@@ -142,13 +231,17 @@ describe('createOpenMapShot', () => {
       'https://maps.example.com/v1/static/fiord/9.9937,53.5511,13/3000x2500.avif?attribution=bottomleft',
     );
 
+    expect(openmapshot.bounded([9.85, 53.48, 10.12, 53.62], { padding: 0 })).toBe(
+      'https://maps.example.com/v1/static/fiord/9.85,53.48,10.12,53.62/800x600.avif?attribution=bottomleft&padding=0',
+    );
+
     expect(
-      openmapshot.centered([9.9937, 53.5511], 13, {
+      openmapshot.automatic({
         style: MapStyle.POSITRON,
         format: 'jpg',
         attribution: 'bottomright',
       }),
-    ).toBe('https://maps.example.com/v1/static/positron/9.9937,53.5511,13/800x600.jpg');
+    ).toBe('https://maps.example.com/v1/static/positron/auto/800x600.jpg');
   });
 
   it('validates baseUrl and defaults eagerly when creating the client', () => {

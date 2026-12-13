@@ -2,7 +2,8 @@ import mbgl from '@maplibre/maplibre-gl-native';
 import sharp from 'sharp';
 import { createAttributionOverlay } from './attribution';
 import type { StyleJSON } from './styles';
-import type { AttributionOption, ImageFormat, ParsedPosition, ParsedSize } from './validation';
+import type { AttributionOption, ImageFormat, ParsedSize } from './validation';
+import type { CameraState } from './viewport';
 
 const CONTENT_TYPES: Record<ImageFormat, string> = {
   png: 'image/png',
@@ -13,7 +14,7 @@ const CONTENT_TYPES: Record<ImageFormat, string> = {
 
 export interface RenderMapInput {
   style: StyleJSON;
-  position: ParsedPosition;
+  position: CameraState;
   size: ParsedSize;
   attribution?: AttributionOption;
 }

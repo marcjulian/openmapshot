@@ -159,4 +159,32 @@ describe('static map API (Hamburg examples)', () => {
     expect(tinyMeta.width).toBe(64);
     expect(tinyMeta.height).toBe(64);
   });
+
+  it('renders Hamburg using bbox mode with padding and validates auto / oversized padding', async () => {
+    const bboxRes = await fetch(
+      `${baseUrl}/v1/static/liberty/9.85,53.48,10.12,53.62/800x500.png?padding=20,40,20,40`,
+    );
+    expect(bboxRes.status).toBe(200);
+    expect(bboxRes.headers.get('content-type')).toBe('image/png');
+    const bboxBuf = Buffer.from(await bboxRes.arrayBuffer());
+    const bboxMeta = await sharp(bboxBuf).metadata();
+    expect(bboxMeta.width).toBe(800);
+    expect(bboxMeta.height).toBe(500);
+
+    const badPaddingRes = await fetch(
+      `${baseUrl}/v1/static/liberty/9.85,53.48,10.12,53.62/200x200.png?padding=100`,
+    );
+    expect(badPaddingRes.status).toBe(400);
+
+    const autoNoOverlayRes = await fetch(`${baseUrl}/v1/static/liberty/auto/800x500.png`);
+    expect(autoNoOverlayRes.status).toBe(400);
+    const autoBody = (await autoNoOverlayRes.json()) as {
+      error: boolean;
+      status: number;
+      data: { issues: Array<{ path: string[]; message: string }> };
+    };
+    expect(autoBody.error).toBe(true);
+    expect(autoBody.status).toBe(400);
+    expect(autoBody.data.issues[0]?.message).toContain('requires at least one overlay');
+  });
 });

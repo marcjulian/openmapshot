@@ -20,7 +20,7 @@ describe('staticMapParamsSchema', () => {
       success: true,
       data: {
         style,
-        position: { lon: 9.9937, lat: 53.5511, zoom: 13, bearing: 0, pitch: 0 },
+        position: { mode: 'center', lon: 9.9937, lat: 53.5511, zoom: 13, bearing: 0, pitch: 0 },
         size: { width: 800, height: 500, ratio: 1, format: 'png' },
       },
     });
@@ -37,7 +37,14 @@ describe('staticMapParamsSchema', () => {
       success: true,
       data: {
         style: 'bright',
-        position: { lon: -73.9857, lat: 40.7484, zoom: 13.5, bearing: 45, pitch: 30 },
+        position: {
+          mode: 'center',
+          lon: -73.9857,
+          lat: 40.7484,
+          zoom: 13.5,
+          bearing: 45,
+          pitch: 30,
+        },
         size: { width: 600, height: 400, ratio: 2, format: 'webp' },
       },
     });
@@ -52,7 +59,7 @@ describe('staticMapParamsSchema', () => {
       success: true,
       data: {
         style: 'dark',
-        position: { lon: 0, lat: 0, zoom: 0, bearing: 0, pitch: 0 },
+        position: { mode: 'center', lon: 0, lat: 0, zoom: 0, bearing: 0, pitch: 0 },
         size: { width: 64, height: 2048, ratio: 1, format: 'jpeg' },
       },
     });
@@ -67,25 +74,86 @@ describe('staticMapParamsSchema', () => {
       success: true,
       data: {
         style: 'fiord',
-        position: { lon: 9.9937, lat: 53.5511, zoom: 13, bearing: 0, pitch: 0 },
+        position: { mode: 'center', lon: 9.9937, lat: 53.5511, zoom: 13, bearing: 0, pitch: 0 },
         size: { width: 400, height: 250, ratio: 2, format: 'avif' },
       },
     });
   });
 
-  it('swaps lat and lon when latlng is true', () => {
-    const schema = createStaticMapParamsSchema({ latlng: true });
-    const result = schema.safeParse({
-      style: 'liberty',
-      position: '53.5511,9.9937,13',
-      size: '800x500.png',
-    });
-
-    expect(result).toEqual({
+  it('parses bbox (4 numbers) and auto position modes', () => {
+    expect(
+      staticMapParamsSchema.safeParse({
+        style: 'liberty',
+        position: '9.85,53.48,10.12,53.62',
+        size: '800x500.png',
+      }),
+    ).toEqual({
       success: true,
       data: {
         style: 'liberty',
-        position: { lon: 9.9937, lat: 53.5511, zoom: 13, bearing: 0, pitch: 0 },
+        position: { mode: 'bbox', minLon: 9.85, minLat: 53.48, maxLon: 10.12, maxLat: 53.62 },
+        size: { width: 800, height: 500, ratio: 1, format: 'png' },
+      },
+    });
+
+    expect(
+      staticMapParamsSchema.safeParse({
+        style: 'positron',
+        position: 'auto',
+        size: '800x500.png',
+      }),
+    ).toEqual({
+      success: true,
+      data: {
+        style: 'positron',
+        position: { mode: 'auto' },
+        size: { width: 800, height: 500, ratio: 1, format: 'png' },
+      },
+    });
+  });
+
+  it('rejects invalid bbox ordering (min >= max)', () => {
+    const inverted = staticMapParamsSchema.safeParse({
+      style: 'liberty',
+      position: '10.12,53.62,9.85,53.48',
+      size: '800x500.png',
+    });
+
+    expect(inverted).toMatchObject({ success: false });
+    const fields = inverted.success
+      ? []
+      : inverted.error.issues.map((issue) => issue.path.join('.'));
+    expect(fields).toEqual(expect.arrayContaining(['position.minLon', 'position.minLat']));
+  });
+
+  it('swaps lat and lon for center and bbox when latlng is true', () => {
+    const schema = createStaticMapParamsSchema({ latlng: true });
+    expect(
+      schema.safeParse({
+        style: 'liberty',
+        position: '53.5511,9.9937,13',
+        size: '800x500.png',
+      }),
+    ).toEqual({
+      success: true,
+      data: {
+        style: 'liberty',
+        position: { mode: 'center', lon: 9.9937, lat: 53.5511, zoom: 13, bearing: 0, pitch: 0 },
+        size: { width: 800, height: 500, ratio: 1, format: 'png' },
+      },
+    });
+
+    expect(
+      schema.safeParse({
+        style: 'liberty',
+        position: '53.48,9.85,53.62,10.12',
+        size: '800x500.png',
+      }),
+    ).toEqual({
+      success: true,
+      data: {
+        style: 'liberty',
+        position: { mode: 'bbox', minLon: 9.85, minLat: 53.48, maxLon: 10.12, maxLat: 53.62 },
         size: { width: 800, height: 500, ratio: 1, format: 'png' },
       },
     });
@@ -164,27 +232,59 @@ describe('staticMapQuerySchema', () => {
   it('applies defaults when query params are omitted', () => {
     expect(staticMapQuerySchema.safeParse({})).toEqual({
       success: true,
-      data: { latlng: false, attribution: 'bottomright' },
+      data: {
+        latlng: false,
+        attribution: 'bottomright',
+        padding: { top: 40, right: 40, bottom: 40, left: 40 },
+      },
     });
   });
 
-  it('parses valid latlng and attribution values', () => {
-    expect(staticMapQuerySchema.safeParse({ latlng: 'true', attribution: 'false' })).toEqual({
+  it('parses valid latlng, attribution, and padding values', () => {
+    expect(
+      staticMapQuerySchema.safeParse({
+        latlng: 'true',
+        attribution: 'false',
+        padding: '20',
+      }),
+    ).toEqual({
       success: true,
-      data: { latlng: true, attribution: false },
+      data: {
+        latlng: true,
+        attribution: false,
+        padding: { top: 20, right: 20, bottom: 20, left: 20 },
+      },
+    });
+
+    expect(staticMapQuerySchema.safeParse({ padding: '10,20,30,40' })).toEqual({
+      success: true,
+      data: {
+        latlng: false,
+        attribution: 'bottomright',
+        padding: { top: 10, right: 20, bottom: 30, left: 40 },
+      },
     });
 
     for (const pos of ATTRIBUTION_POSITIONS) {
       expect(staticMapQuerySchema.safeParse({ attribution: pos })).toEqual({
         success: true,
-        data: { latlng: false, attribution: pos },
+        data: {
+          latlng: false,
+          attribution: pos,
+          padding: { top: 40, right: 40, bottom: 40, left: 40 },
+        },
       });
     }
   });
 
-  it('rejects invalid latlng and attribution values', () => {
+  it('rejects invalid latlng, attribution, and padding values', () => {
     expect(staticMapQuerySchema.safeParse({ latlng: 'yes' })).toMatchObject({ success: false });
     expect(staticMapQuerySchema.safeParse({ attribution: 'center' })).toMatchObject({
+      success: false,
+    });
+    expect(staticMapQuerySchema.safeParse({ padding: '-5' })).toMatchObject({ success: false });
+    expect(staticMapQuerySchema.safeParse({ padding: '10,20' })).toMatchObject({ success: false });
+    expect(staticMapQuerySchema.safeParse({ padding: '10,abc,30,40' })).toMatchObject({
       success: false,
     });
   });

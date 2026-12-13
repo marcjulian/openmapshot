@@ -20,11 +20,11 @@ Minimal, open-source static map rendering API built with [Nitro.js](https://nitr
 GET /v1/static/:style/:position/:size
 ```
 
-| Parameter  | Format                                     | Constraints                                                                                                                         |
-| ---------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `style`    | OpenFreeMap style name                     | `liberty`, `bright`, `positron`, `dark`, `fiord`                                                                                    |
-| `position` | `{lon},{lat},{zoom}[,{bearing}[,{pitch}]]` | `lon`: `-180..180`, `lat`: `-85.0511..85.0511`, `zoom`: `0..20`, `bearing`: `0..360` (default `0`), `pitch`: `0..60` (default `0`)  |
-| `size`     | `{width}x{height}[@2x].{format}`           | `width`, `height`: `64..MAX_DIMENSION` (default `2048`), optional `@2x` retina scale, `format`: `png`, `webp`, `jpg`/`jpeg`, `avif` |
+| Parameter  | Format                                                                                     | Constraints                                                                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `style`    | OpenFreeMap style name                                                                     | `liberty`, `bright`, `positron`, `dark`, `fiord`                                                                                                                                                |
+| `position` | `{lon},{lat},{zoom}[,{bearing},{pitch}]`, `{minLon},{minLat},{maxLon},{maxLat}`, or `auto` | Center (`lon`: `-180..180`, `lat`: `-85.0511..85.0511`, `zoom`: `0..20`, `bearing`: `0..360`, `pitch`: `0..60`), bounding box (`minLon < maxLon`, `minLat < maxLat`), or `auto` (fits overlays) |
+| `size`     | `{width}x{height}[@2x].{format}`                                                           | `width`, `height`: `64..MAX_DIMENSION` (default `2048`), optional `@2x` retina scale, `format`: `png`, `webp`, `jpg`/`jpeg`, `avif`                                                             |
 
 Query parameters:
 
@@ -32,6 +32,7 @@ Query parameters:
 | ------------- | ------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------- |
 | `latlng`      | `true` \| `false`                                                   | `false`       | Interpret `position` coordinates as `lat,lon` instead of `lon,lat`                    |
 | `attribution` | `bottomright` \| `bottomleft` \| `topleft` \| `topright` \| `false` | `bottomright` | Corner for the `OpenFreeMap © OpenStreetMap` attribution badge, or `false` to disable |
+| `padding`     | `{all}` or `{top},{right},{bottom},{left}` (px, `>= 0`)             | `40`          | Padding applied when fitting `bbox` or `auto` viewports                               |
 
 Responses include `Content-Type` (`image/png`, `image/webp`, `image/jpeg`, or `image/avif`) and `Cache-Control: public, max-age=86400, immutable`.
 
@@ -117,7 +118,7 @@ curl -fsS "http://localhost:3000/health"
 Use [`@openmapshot/client`](packages/client/README.md) to build typed static map URLs against your `openmapshot` domain:
 
 ```ts
-import { MapStyle, centered, createOpenMapShot } from '@openmapshot/client';
+import { MapStyle, bounded, centered, createOpenMapShot } from '@openmapshot/client';
 
 const openmapshot = createOpenMapShot({
   baseUrl: 'https://maps.example.com',
@@ -131,9 +132,17 @@ const url = openmapshot.centered([9.9937, 53.5511], 13, {
   format: 'avif',
 });
 
+const bboxUrl = openmapshot.bounded([9.85, 53.48, 10.12, 53.62], {
+  style: MapStyle.POSITRON,
+  padding: 40,
+});
+
 // Or standalone without creating a client instance
 const standaloneUrl = centered([9.9937, 53.5511], 13, {
   baseUrl: 'https://maps.example.com',
   style: 'fiord',
+});
+const standaloneBbox = bounded([9.85, 53.48, 10.12, 53.62], {
+  baseUrl: 'https://maps.example.com',
 });
 ```

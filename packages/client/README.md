@@ -13,7 +13,8 @@ const openmapshot = createOpenMapShot({
   baseUrl: 'https://maps.example.com',
 });
 
-const imageUrl = openmapshot.centered([9.9937, 53.5511], 13, {
+// 1. Center + zoom
+const centerUrl = openmapshot.centered([9.9937, 53.5511], 13, {
   style: MapStyle.LIBERTY,
   width: 800,
   height: 500,
@@ -24,17 +25,39 @@ const imageUrl = openmapshot.centered([9.9937, 53.5511], 13, {
   attribution: 'bottomright',
 });
 // https://maps.example.com/v1/static/liberty/9.9937,53.5511,13,20,30/800x500@2x.webp
+
+// 2. Bounding box with padding
+const bboxUrl = openmapshot.bounded([9.85, 53.48, 10.12, 53.62], {
+  style: MapStyle.POSITRON,
+  padding: [20, 40, 20, 40],
+});
+// https://maps.example.com/v1/static/positron/9.85,53.48,10.12,53.62/800x600.png?padding=20%2C40%2C20%2C40
+
+// 3. Auto-fit overlays
+const autoUrl = openmapshot.automatic({
+  style: MapStyle.BRIGHT,
+  padding: 60,
+});
 ```
 
-### Standalone Helper
+### Standalone Helpers
 
 ```ts
-import { centered } from '@openmapshot/client';
+import { automatic, bounded, centered } from '@openmapshot/client';
 
-const imageUrl = centered([9.9937, 53.5511], 13, {
+const url = centered([9.9937, 53.5511], 13, {
   baseUrl: 'https://maps.example.com',
   style: 'fiord',
   format: 'avif',
+});
+
+const bboxUrl = bounded([9.85, 53.48, 10.12, 53.62], {
+  baseUrl: 'https://maps.example.com',
+  padding: 20,
+});
+
+const autoUrl = automatic({
+  baseUrl: 'https://maps.example.com',
 });
 ```
 
