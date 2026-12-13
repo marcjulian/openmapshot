@@ -1,11 +1,11 @@
-node_modules
-.output
-.nitro
+**/node_modules
+**/.output
+**/.nitro
+**/dist
 .data
 .git
 .env
 .env.*
-dist
 examples
-tests
+**/tests
 *.log

@@ -35,12 +35,14 @@ FROM base AS builder
 RUN npm install -g pnpm@12.28.0
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile
+COPY apps/server/package.json ./apps/server/
+COPY packages/client/package.json ./packages/client/
+RUN pnpm install --frozen-lockfile --filter @openmapshot/server...
 
-COPY nitro.config.ts tsconfig.json ./
-COPY server ./server
+COPY apps/server/nitro.config.ts apps/server/tsconfig.json ./apps/server/
+COPY apps/server/server ./apps/server/server
 
-RUN pnpm run build
+RUN pnpm --filter @openmapshot/server build
 
 # --- Production Runtime Stage ---
 FROM base AS runner
@@ -50,7 +52,7 @@ ENV NODE_ENV=production \
     PORT=3000 \
     LIBGL_ALWAYS_SOFTWARE=1
 
-COPY --from=builder /app/.output ./.output
+COPY --from=builder /app/apps/server/.output ./.output
 
 EXPOSE 3000
 

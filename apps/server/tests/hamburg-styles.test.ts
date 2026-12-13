@@ -6,8 +6,9 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ALLOWED_STYLES } from '../server/utils/validation';
 
+const SERVER_ROOT = resolve(import.meta.dirname, '..');
 const HAMBURG_POSITION = '9.9937,53.5511,13';
-const EXAMPLES_DIR = resolve(process.cwd(), 'examples');
+const EXAMPLES_DIR = resolve(SERVER_ROOT, '../../examples');
 
 function getAvailablePort(): Promise<number> {
   return new Promise((resolvePort, reject) => {
@@ -50,9 +51,9 @@ describe('static map API (Hamburg examples)', () => {
     baseUrl = `http://127.0.0.1:${port}`;
     await mkdir(EXAMPLES_DIR, { recursive: true });
 
-    const nitroBin = resolve(process.cwd(), 'node_modules/.bin/nitro');
+    const nitroBin = resolve(SERVER_ROOT, 'node_modules/.bin/nitro');
     serverProcess = spawn(nitroBin, ['serve', '--host=127.0.0.1', `--port=${port}`], {
-      cwd: process.cwd(),
+      cwd: SERVER_ROOT,
       stdio: 'pipe',
     });
 

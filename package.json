@@ -3,30 +3,21 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "nitro dev",
-    "build": "nitro build",
-    "preview": "nitro preview",
-    "typecheck": "tsc --noEmit",
+    "dev": "pnpm --filter @openmapshot/server dev",
+    "build": "pnpm -r build",
+    "build:server": "pnpm --filter @openmapshot/server build",
+    "build:client": "pnpm --filter @openmapshot/client build",
+    "preview": "pnpm --filter @openmapshot/server preview",
+    "typecheck": "pnpm -r typecheck",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
     "fmt": "oxfmt .",
     "fmt:check": "oxfmt --check .",
-    "test": "vitest run",
-    "test:watch": "vitest"
-  },
-  "dependencies": {
-    "@maplibre/maplibre-gl-native": "^6.4.1",
-    "nitro": "3.0.261211-rc",
-    "sharp": "^0.35.6",
-    "zod": "^4.6.7"
+    "test": "pnpm -r test"
   },
   "devDependencies": {
-    "@types/node": "26.6.12",
     "oxfmt": "^0.82.0",
-    "oxlint": "^1.97.0",
-    "rolldown": "1.5.0",
-    "typescript": "7.0.2",
-    "vitest": "^5.1.2"
+    "oxlint": "^1.97.0"
   },
   "packageManager": "pnpm@12.28.0"
 }

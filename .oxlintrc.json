@@ -8,5 +8,13 @@
   "env": {
     "node": true
   },
-  "ignorePatterns": [".output/**", ".nitro/**", "node_modules/**", "examples/**"]
+  "ignorePatterns": [
+    ".output/**",
+    ".nitro/**",
+    "apps/*/.output/**",
+    "apps/*/.nitro/**",
+    "packages/*/dist/**",
+    "node_modules/**",
+    "examples/**"
+  ]
 }

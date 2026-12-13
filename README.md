@@ -44,6 +44,11 @@ Returns `{ "status": "ok" }`.
 | `HOST`                 | `0.0.0.0`                       | Bind host for the production Node server                         |
 | `PORT`                 | `3000`                          | Bind port for the production Node server                         |
 
+## Workspace Layout
+
+- `apps/server` (`@openmapshot/server`) — Nitro v3 static map rendering API
+- `packages/client` (`@openmapshot/client`) — Zero-dependency TypeScript URL builder library
+
 ## Local Development
 
 Requires Node.js 22+ and pnpm.
@@ -56,18 +61,18 @@ pnpm dev
 Testing, linting, formatting, and typechecking:
 
 ```bash
-pnpm test        # Run Vitest unit + Hamburg render integration tests
+pnpm test        # Run Vitest unit + Hamburg render integration tests across workspace
 pnpm lint        # Run oxlint
 pnpm fmt         # Format with oxfmt
 pnpm fmt:check   # Check formatting with oxfmt
-pnpm typecheck   # Run TypeScript typecheck
+pnpm typecheck   # Run TypeScript typecheck across workspace
 ```
 
-Build and run the production bundle locally:
+Build and run the production server locally:
 
 ```bash
 pnpm build
-node .output/server/index.mjs
+node apps/server/.output/server/index.mjs
 ```
 
 > On headless Linux servers, wrap the Node command with `xvfb-run` (configured automatically in the `Dockerfile`).
@@ -97,4 +102,24 @@ curl -fsS "http://localhost:3000/v1/static/bright/9.9937,53.5511,13,20,30/400x25
 
 # Health check
 curl -fsS "http://localhost:3000/health"
+```
+
+## TypeScript Client (`packages/client`)
+
+Use [`@openmapshot/client`](packages/client/README.md) to build typed static map URLs against your `openmapshot` domain:
+
+```ts
+import { MapStyle, createOpenMapShot } from '@openmapshot/client';
+
+const openmapshot = createOpenMapShot({
+  baseUrl: 'https://maps.example.com',
+});
+
+const url = openmapshot.centered([9.9937, 53.5511], 13, {
+  style: MapStyle.LIBERTY,
+  width: 800,
+  height: 500,
+  hiDPI: true,
+  format: 'avif',
+});
 ```
