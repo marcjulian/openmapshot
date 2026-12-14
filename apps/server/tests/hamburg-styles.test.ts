@@ -187,4 +187,81 @@ describe('static map API (Hamburg examples)', () => {
     expect(autoBody.status).toBe(400);
     expect(autoBody.data.issues[0]?.message).toContain('requires at least one overlay');
   });
+
+  it('renders Hamburg with 1 marker and 5 markers (auto-fit) and saves example PNGs', async () => {
+    // 1 marker: Hamburg Rathaus (auto-fit -> single-point zoom 15)
+    const singleParams = new URLSearchParams();
+    singleParams.append('marker', '9.9924,53.5503,color:2563eb,size:lg,icon:landmark');
+    const singleRes = await fetch(
+      `${baseUrl}/v1/static/liberty/auto/800x500.png?${singleParams.toString()}`,
+    );
+    expect(singleRes.status).toBe(200);
+    expect(singleRes.headers.get('content-type')).toBe('image/png');
+    const singleBuf = Buffer.from(await singleRes.arrayBuffer());
+    const singleMeta = await sharp(singleBuf).metadata();
+    expect(singleMeta.width).toBe(800);
+    expect(singleMeta.height).toBe(500);
+    await writeFile(resolve(EXAMPLES_DIR, 'hamburg-marker-single.png'), singleBuf);
+
+    // 5 markers: Hamburg landmarks with mixed colors, sizes, labels, dot, and Lucide icons
+    const fiveParams = new URLSearchParams();
+    fiveParams.set('padding', '60');
+    fiveParams.append('marker', '9.9924,53.5503,color:red,size:lg,icon:landmark');
+    fiveParams.append('marker', '9.9841,53.5413,color:2563eb,size:md,label:A');
+    fiveParams.append('marker', '10.0069,53.5530,color:green,size:md,icon:train-front');
+    fiveParams.append('marker', '9.9978,53.5446,color:orange,size:md,icon:coffee');
+    fiveParams.append('marker', '9.9699,53.5459,color:purple,size:dot');
+
+    const fiveRes = await fetch(
+      `${baseUrl}/v1/static/liberty/auto/800x500.png?${fiveParams.toString()}`,
+    );
+    expect(fiveRes.status).toBe(200);
+    expect(fiveRes.headers.get('content-type')).toBe('image/png');
+    const fiveBuf = Buffer.from(await fiveRes.arrayBuffer());
+    const fiveMeta = await sharp(fiveBuf).metadata();
+    expect(fiveMeta.width).toBe(800);
+    expect(fiveMeta.height).toBe(500);
+    await writeFile(resolve(EXAMPLES_DIR, 'hamburg-markers-five.png'), fiveBuf);
+
+    // 5 default markers: bare coordinates only (default #ef4444 red, md teardrop pin)
+    const defaultParams = new URLSearchParams();
+    defaultParams.set('padding', '60');
+    defaultParams.append('marker', '9.9924,53.5503');
+    defaultParams.append('marker', '9.9841,53.5413');
+    defaultParams.append('marker', '10.0069,53.5530');
+    defaultParams.append('marker', '9.9978,53.5446');
+    defaultParams.append('marker', '9.9699,53.5459');
+
+    const defaultRes = await fetch(
+      `${baseUrl}/v1/static/liberty/auto/800x500.png?${defaultParams.toString()}`,
+    );
+    expect(defaultRes.status).toBe(200);
+    expect(defaultRes.headers.get('content-type')).toBe('image/png');
+    const defaultBuf = Buffer.from(await defaultRes.arrayBuffer());
+    const defaultMeta = await sharp(defaultBuf).metadata();
+    expect(defaultMeta.width).toBe(800);
+    expect(defaultMeta.height).toBe(500);
+    await writeFile(resolve(EXAMPLES_DIR, 'hamburg-markers-default.png'), defaultBuf);
+
+    // 5 markers with custom default marker_color=2563eb (blue) and 1 marker overriding to orange
+    const customDefaultParams = new URLSearchParams();
+    customDefaultParams.set('padding', '60');
+    customDefaultParams.set('marker_color', '2563eb');
+    customDefaultParams.append('marker', '9.9924,53.5503,color:orange');
+    customDefaultParams.append('marker', '9.9841,53.5413');
+    customDefaultParams.append('marker', '10.0069,53.5530');
+    customDefaultParams.append('marker', '9.9978,53.5446');
+    customDefaultParams.append('marker', '9.9699,53.5459');
+
+    const customDefaultRes = await fetch(
+      `${baseUrl}/v1/static/liberty/auto/800x500.png?${customDefaultParams.toString()}`,
+    );
+    expect(customDefaultRes.status).toBe(200);
+    expect(customDefaultRes.headers.get('content-type')).toBe('image/png');
+    const customDefaultBuf = Buffer.from(await customDefaultRes.arrayBuffer());
+    const customDefaultMeta = await sharp(customDefaultBuf).metadata();
+    expect(customDefaultMeta.width).toBe(800);
+    expect(customDefaultMeta.height).toBe(500);
+    await writeFile(resolve(EXAMPLES_DIR, 'hamburg-markers-custom-default.png'), customDefaultBuf);
+  });
 });

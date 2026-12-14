@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@maplibre/maplibre-gl-native": "^6.4.1",
+    "lucide-static": "^1.91.0",
     "nitro": "3.0.261211-rc",
     "sharp": "^0.35.6",
     "zod": "^4.6.7"

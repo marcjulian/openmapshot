@@ -61,14 +61,15 @@ openmapshot/
 
 ### Query Parameters (`GET`)
 
-| Param          | Values                                                              | Default       | Notes                                                                                                                                                                  |
-| -------------- | ------------------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `latlng`       | `true` \| `false`                                                   | `false`       | When `true`, coordinate pairs in `position` (center/bbox), `marker`, and raw `path` coords use `lat,lon`. Google Encoded Polylines (`enc:`) remain `lat,lng` per spec. |
-| `attribution`  | `bottomright` \| `bottomleft` \| `topleft` \| `topright` \| `false` | `bottomright` | Composites a compact `OpenFreeMap © OpenStreetMap` badge onto the image via `sharp` for attribution & ODbL compliance.                                                 |
-| `padding`      | `{all}` or `{top},{right},{bottom},{left}` (px, `>= 0`)             | `40`          | Applied to `bbox` and `auto` viewport fitting. Rejected if total horizontal/vertical padding >= image size.                                                            |
-| `before_layer` | MapLibre style layer ID                                             | _(none)_      | Inserts path/GeoJSON layers below the specified style layer (e.g. below road/place labels).                                                                            |
-| `marker`       | Repeatable (`?marker=...&marker=...`)                               | `[]`          | See Section 2.                                                                                                                                                         |
-| `path`         | Repeatable (`?path=...&path=...`)                                   | `[]`          | See Section 2.                                                                                                                                                         |
+| Param          | Values                                                                                                | Default                           | Notes                                                                                                                                                                  |
+| -------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `latlng`       | `true` \| `false`                                                                                     | `false`                           | When `true`, coordinate pairs in `position` (center/bbox), `marker`, and raw `path` coords use `lat,lon`. Google Encoded Polylines (`enc:`) remain `lat,lng` per spec. |
+| `attribution`  | `bottomright` \| `bottomleft` \| `topleft` \| `topright` \| `false`                                   | `bottomright`                     | Composites a compact `OpenFreeMap © OpenStreetMap` badge onto the image via `sharp` for attribution & ODbL compliance.                                                 |
+| `padding`      | `{all}` or `{top},{right},{bottom},{left}` (px, `>= 0`)                                               | `40`                              | Applied to `bbox` and `auto` viewport fitting. Rejected if total horizontal/vertical padding >= image size.                                                            |
+| `before_layer` | MapLibre style layer ID                                                                               | _(none)_                          | Inserts path/GeoJSON layers below the specified style layer (e.g. below road/place labels).                                                                            |
+| `marker_color` | 6-char hex without `#` or named preset (`red`, `blue`, `green`, `orange`, `purple`, `black`, `white`) | `ef4444` (`DEFAULT_MARKER_COLOR`) | Fallback color for all `marker` entries that omit `color:...` (per-marker `color:` overrides).                                                                         |
+| `marker`       | Repeatable (`?marker=...&marker=...`)                                                                 | `[]`                              | See Section 2.                                                                                                                                                         |
+| `path`         | Repeatable (`?path=...&path=...`)                                                                     | `[]`                              | See Section 2.                                                                                                                                                         |
 
 ### Response & Error Contract
 
@@ -82,21 +83,22 @@ openmapshot/
 
 ### Markers (`?marker=...`, repeatable)
 
-**Syntax:** `[opt:val|...]lon,lat` (or `lat,lon` when `latlng=true`). Pipe (`|`) separates options from coordinates cleanly without colliding with `,` or URL fragments.
+**Syntax:** `lon,lat[,key:value,...]` (or `lat,lon[,key:value,...]` when `latlng=true`).
 
 Examples:
 
 - `?marker=9.9937,53.5511`
-- `?marker=color:e11d48|size:md|label:A|9.9937,53.5511`
-- `?marker=color:2563eb|size:lg|icon:coffee|9.9937,53.5511`
-- `?marker=color:16a34a|size:dot|9.9937,53.5511`
+- `?marker=9.9937,53.5511,color:2563eb,label:A,size:lg`
+- `?marker=9.9937,53.5511,color:16a34a,icon:coffee`
+- `?marker=9.9937,53.5511,color:orange,size:dot`
 
 **Options:**
 
-- `color`: 3/6-digit hex (optional `#`) or safe named color (default `#e11d48`).
-- `size`: `xs` / `dot` (circle dot), `sm`, `md` (default), `lg`.
-- `label`: 1–2 alphanumeric characters (XML-escaped).
+- `color`: 6-char hex without `#` (default `ef4444`) or named preset (`red`, `blue`, `green`, `orange`, `purple`, `black`, `white`).
+- `size`: `xs` / `dot` (12px circle dot), `sm` (24px pin), `md` (32px pin, default), `lg` (44px pin).
+- `label`: 1–2 alphanumeric characters (XML-escaped; mutually exclusive with `icon`).
 - `icon`: Bundled Lucide icon name from `lucide-static` (validated via `/^[a-z0-9-]+$/`; mutually exclusive with `label`).
+- Cap: max `50` markers per request.
 
 **Rendering Strategy (Native MapLibre Layers):**
 
@@ -203,12 +205,13 @@ centered([9.9937, 53.5511], 13, { baseUrl: 'https://maps.example.com', style: 'f
 
 ## 4. Environment Variables
 
-| Variable               | Default                         | Description                                       |
-| ---------------------- | ------------------------------- | ------------------------------------------------- |
-| `OPENFREEMAP_BASE_URL` | `https://tiles.openfreemap.org` | Base URL for OpenFreeMap style JSON               |
-| `MAX_DIMENSION`        | `2048`                          | Maximum allowed logical `width` and `height` (px) |
-| `HOST`                 | `0.0.0.0`                       | Bind host in production                           |
-| `PORT`                 | `3000`                          | Bind port in production                           |
+| Variable               | Default                         | Description                                                   |
+| ---------------------- | ------------------------------- | ------------------------------------------------------------- |
+| `OPENFREEMAP_BASE_URL` | `https://tiles.openfreemap.org` | Base URL for OpenFreeMap style JSON                           |
+| `MAX_DIMENSION`        | `2048`                          | Maximum allowed logical `width` and `height` (px)             |
+| `DEFAULT_MARKER_COLOR` | `ef4444`                        | Default marker color (6-char hex without `#` or named preset) |
+| `HOST`                 | `0.0.0.0`                       | Bind host in production                                       |
+| `PORT`                 | `3000`                          | Bind port in production                                       |
 
 ---
 

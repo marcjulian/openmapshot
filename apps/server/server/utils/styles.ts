@@ -1,20 +1,13 @@
+import env from './env';
 import type { MapStyle } from './validation';
-
-const DEFAULT_OPENFREEMAP_BASE_URL = 'https://tiles.openfreemap.org';
 
 export type StyleJSON = Record<string, unknown>;
 
 const styleCache = new Map<string, StyleJSON>();
 const inFlightRequests = new Map<string, Promise<StyleJSON>>();
 
-function getBaseUrl(): string {
-  const configured = process.env.OPENFREEMAP_BASE_URL?.trim();
-  const baseUrl = configured || DEFAULT_OPENFREEMAP_BASE_URL;
-  return baseUrl.replace(/\/+$/, '');
-}
-
 export async function getStyleJson(style: MapStyle): Promise<StyleJSON> {
-  const url = `${getBaseUrl()}/styles/${style}`;
+  const url = `${env.OPENFREEMAP_BASE_URL}/styles/${style}`;
 
   const cached = styleCache.get(url);
   if (cached) {

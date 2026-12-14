@@ -16,8 +16,8 @@
     "test": "pnpm -r test"
   },
   "devDependencies": {
-    "oxfmt": "^0.82.0",
-    "oxlint": "^1.97.0"
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0"
   },
   "packageManager": "pnpm@12.28.0"
 }

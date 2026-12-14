@@ -17,6 +17,22 @@ export const ATTRIBUTION_POSITIONS = ['bottomright', 'bottomleft', 'topleft', 't
 export type AttributionPosition = (typeof ATTRIBUTION_POSITIONS)[number];
 export type AttributionOption = AttributionPosition | false;
 
+export const MARKER_SIZES = ['xs', 'dot', 'sm', 'md', 'lg'] as const;
+
+export type MarkerSize = (typeof MARKER_SIZES)[number];
+
+export const MARKER_NAMED_COLORS = [
+  'red',
+  'blue',
+  'green',
+  'orange',
+  'purple',
+  'black',
+  'white',
+] as const;
+
+export type MarkerNamedColor = (typeof MARKER_NAMED_COLORS)[number];
+
 export type Position = readonly [first: number, second: number];
 export type Bounds = readonly [
   firstMin: number,
@@ -27,6 +43,19 @@ export type Bounds = readonly [
 export type PaddingOption =
   | number
   | readonly [top: number, right: number, bottom: number, left: number];
+
+export interface MarkerOption {
+  /** Marker coordinates ([lon, lat], or [lat, lon] when latlng is true) */
+  position: Position;
+  /** 6-char hex without '#' (e.g. '2563eb') or named color preset */
+  color?: string;
+  /** Pin size ('sm' | 'md' | 'lg') or dot ('xs' | 'dot') */
+  size?: MarkerSize;
+  /** Optional 1-2 alphanumeric characters (mutually exclusive with icon) */
+  label?: string;
+  /** Optional kebab-case Lucide icon name (mutually exclusive with label) */
+  icon?: string;
+}
 
 export interface BaseStaticMapOptions {
   /** OpenFreeMap style name (default: 'liberty') */
@@ -43,6 +72,10 @@ export interface BaseStaticMapOptions {
   latlng?: boolean;
   /** Position of the OpenFreeMap © OpenStreetMap attribution badge, or false to disable */
   attribution?: AttributionOption;
+  /** Default color for markers that omit color (6-char hex without '#' or named color) */
+  markerColor?: string;
+  /** Optional list of markers (max 50) */
+  markers?: readonly MarkerOption[];
 }
 
 export interface StaticMapOptions extends BaseStaticMapOptions {
@@ -82,6 +115,8 @@ export interface OpenMapShotClientOptions {
   defaultFormat?: ImageFormat;
   /** Default attribution badge placement (default: 'bottomright') */
   defaultAttribution?: AttributionOption;
+  /** Default color for markers that omit color (6-char hex without '#' or named color) */
+  defaultMarkerColor?: string;
   /** Maximum allowed logical width/height in px (default: 2048) */
   maxDimension?: number;
 }
@@ -96,6 +131,12 @@ export interface OpenMapShotClient {
 const ALLOWED_STYLES = new Set<string>(Object.values(MapStyle));
 const ALLOWED_FORMATS = new Set<string>(IMAGE_FORMATS);
 const ALLOWED_ATTRIBUTION = new Set<string>(ATTRIBUTION_POSITIONS);
+const ALLOWED_MARKER_SIZES = new Set<string>(MARKER_SIZES);
+const ALLOWED_MARKER_COLORS = new Set<string>(MARKER_NAMED_COLORS);
+
+const HEX_COLOR_PATTERN = /^[0-9a-f]{6}$/i;
+const LABEL_PATTERN = /^[a-zA-Z0-9]{1,2}$/;
+const ICON_NAME_PATTERN = /^[a-z0-9-]+$/;
 
 const MIN_DIMENSION = 64;
 const DEFAULT_MAX_DIMENSION = 2048;
@@ -105,6 +146,7 @@ const DEFAULT_ATTRIBUTION: AttributionOption = 'bottomright';
 const DEFAULT_WIDTH = 800;
 const DEFAULT_HEIGHT = 600;
 const DEFAULT_PADDING = 40;
+const MAX_MARKERS = 50;
 
 function normalizeBaseUrl(baseUrl: string): string {
   const trimmed = baseUrl.trim();
@@ -165,6 +207,73 @@ function assertAttribution(attribution: AttributionOption): void {
       `attribution must be one of: ${[...ATTRIBUTION_POSITIONS, 'false'].join(', ')}, got "${String(attribution)}"`,
     );
   }
+}
+
+function normalizeMarkerColor(field: string, color: string): string {
+  const normalized = color.trim().toLowerCase();
+  if (!ALLOWED_MARKER_COLORS.has(normalized) && !HEX_COLOR_PATTERN.test(normalized)) {
+    throw new RangeError(
+      `${field} must be a 6-char hex without "#" or one of: ${MARKER_NAMED_COLORS.join(', ')}`,
+    );
+  }
+  return normalized;
+}
+
+function serializeMarkers(markers: readonly MarkerOption[] | undefined, latlng: boolean): string[] {
+  if (!markers || markers.length === 0) {
+    return [];
+  }
+
+  if (markers.length > MAX_MARKERS) {
+    throw new RangeError(`at most ${MAX_MARKERS} markers are allowed, got ${markers.length}`);
+  }
+
+  return markers.map((marker, idx) => {
+    const [first, second] = marker.position;
+    const lon = latlng ? second : first;
+    const lat = latlng ? first : second;
+
+    assertRange(`markers[${idx}].lon`, lon, -180, 180);
+    assertRange(`markers[${idx}].lat`, lat, -85.0511, 85.0511);
+
+    if (marker.label !== undefined && marker.icon !== undefined) {
+      throw new RangeError(`markers[${idx}] cannot specify both "label" and "icon"`);
+    }
+
+    const parts: string[] = [`${first}`, `${second}`];
+
+    if (marker.color !== undefined) {
+      parts.push(`color:${normalizeMarkerColor(`markers[${idx}].color`, marker.color)}`);
+    }
+
+    if (marker.size !== undefined) {
+      if (!ALLOWED_MARKER_SIZES.has(marker.size)) {
+        throw new RangeError(
+          `markers[${idx}].size must be one of: ${MARKER_SIZES.join(', ')}, got "${String(marker.size)}"`,
+        );
+      }
+      parts.push(`size:${marker.size}`);
+    }
+
+    if (marker.label !== undefined) {
+      if (!LABEL_PATTERN.test(marker.label)) {
+        throw new RangeError(`markers[${idx}].label must be 1 to 2 alphanumeric characters`);
+      }
+      parts.push(`label:${marker.label}`);
+    }
+
+    if (marker.icon !== undefined) {
+      const iconName = marker.icon.trim().toLowerCase();
+      if (!ICON_NAME_PATTERN.test(iconName)) {
+        throw new RangeError(
+          `markers[${idx}].icon must be a kebab-case Lucide icon name (/^[a-z0-9-]+$/)`,
+        );
+      }
+      parts.push(`icon:${iconName}`);
+    }
+
+    return parts.join(',');
+  });
 }
 
 function normalizePadding(
@@ -235,6 +344,8 @@ function buildStaticUrl(params: {
   latlng: boolean;
   attribution: AttributionOption;
   paddingParam?: string | null;
+  markerColorParam?: string;
+  markerParams: string[];
 }): string {
   const scaleSuffix = params.hiDPI ? '@2x' : '';
   const sizeSegment = `${params.width}x${params.height}${scaleSuffix}.${params.format}`;
@@ -248,6 +359,12 @@ function buildStaticUrl(params: {
   }
   if (params.paddingParam !== undefined && params.paddingParam !== null) {
     search.set('padding', params.paddingParam);
+  }
+  if (params.markerColorParam !== undefined) {
+    search.set('marker_color', params.markerColorParam);
+  }
+  for (const marker of params.markerParams) {
+    search.append('marker', marker);
   }
 
   const queryString = search.toString();
@@ -274,7 +391,24 @@ function validateCommonOptions(options: BaseStaticMapOptions & StandaloneBaseOpt
   assertIntRange('width', width, MIN_DIMENSION, maxDimension);
   assertIntRange('height', height, MIN_DIMENSION, maxDimension);
 
-  return { baseUrl, style, width, height, hiDPI, format, latlng, attribution };
+  const markerColorParam =
+    options.markerColor !== undefined
+      ? normalizeMarkerColor('markerColor', options.markerColor)
+      : undefined;
+  const markerParams = serializeMarkers(options.markers, latlng);
+
+  return {
+    baseUrl,
+    style,
+    width,
+    height,
+    hiDPI,
+    format,
+    latlng,
+    attribution,
+    markerColorParam,
+    markerParams,
+  };
 }
 
 /**
@@ -357,6 +491,10 @@ export function createOpenMapShot(options: OpenMapShotClientOptions): OpenMapSho
   const defaultStyle = options.defaultStyle ?? DEFAULT_STYLE;
   const defaultFormat = options.defaultFormat ?? DEFAULT_FORMAT;
   const defaultAttribution = options.defaultAttribution ?? DEFAULT_ATTRIBUTION;
+  const defaultMarkerColor =
+    options.defaultMarkerColor !== undefined
+      ? normalizeMarkerColor('defaultMarkerColor', options.defaultMarkerColor)
+      : undefined;
   const maxDimension = options.maxDimension ?? DEFAULT_MAX_DIMENSION;
 
   assertStyle(defaultStyle);
@@ -364,14 +502,20 @@ export function createOpenMapShot(options: OpenMapShotClientOptions): OpenMapSho
   assertAttribution(defaultAttribution);
   assertIntRange('maxDimension', maxDimension, MIN_DIMENSION, Number.MAX_SAFE_INTEGER);
 
-  const withDefaults = <T extends BaseStaticMapOptions>(callOptions: T) => ({
-    ...callOptions,
-    baseUrl,
-    maxDimension,
-    style: callOptions.style ?? defaultStyle,
-    format: callOptions.format ?? defaultFormat,
-    attribution: callOptions.attribution ?? defaultAttribution,
-  });
+  const withDefaults = <T extends BaseStaticMapOptions>(callOptions: T) => {
+    const hasMarkers = Boolean(callOptions.markers && callOptions.markers.length > 0);
+    const markerColor = callOptions.markerColor ?? (hasMarkers ? defaultMarkerColor : undefined);
+
+    return {
+      ...callOptions,
+      baseUrl,
+      maxDimension,
+      style: callOptions.style ?? defaultStyle,
+      format: callOptions.format ?? defaultFormat,
+      attribution: callOptions.attribution ?? defaultAttribution,
+      ...(markerColor !== undefined ? { markerColor } : {}),
+    };
+  };
 
   return {
     baseUrl,

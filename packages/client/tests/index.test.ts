@@ -213,6 +213,48 @@ describe('automatic', () => {
       }),
     ).toThrow(RangeError);
   });
+
+  it('serializes repeatable markers with color, size, label, and icon options', () => {
+    const url = automatic({
+      baseUrl: 'https://maps.example.com',
+      markers: [
+        { position: [9.9937, 53.5511] },
+        { position: [9.9841, 53.5413], color: '2563eb', size: 'lg', label: 'A' },
+        { position: [10.0067, 53.5529], color: 'green', icon: 'coffee' },
+      ],
+    });
+
+    const parsed = new URL(url);
+    expect(parsed.pathname).toBe('/v1/static/liberty/auto/800x600.png');
+    expect(parsed.searchParams.getAll('marker')).toEqual([
+      '9.9937,53.5511',
+      '9.9841,53.5413,color:2563eb,size:lg,label:A',
+      '10.0067,53.5529,color:green,icon:coffee',
+    ]);
+  });
+
+  it('validates marker colors, icons, labels, latlng, and max marker cap', () => {
+    const base = { baseUrl: 'https://maps.example.com' };
+
+    expect(() =>
+      automatic({ ...base, markers: [{ position: [9.99, 53.55], color: '#ef4444' }] }),
+    ).toThrow(RangeError);
+    expect(() =>
+      automatic({ ...base, markers: [{ position: [9.99, 53.55], label: 'A', icon: 'coffee' }] }),
+    ).toThrow(RangeError);
+    expect(() =>
+      automatic({ ...base, markers: [{ position: [9.99, 53.55], icon: '../etc/passwd' }] }),
+    ).toThrow(RangeError);
+    expect(() => automatic({ ...base, latlng: true, markers: [{ position: [95, 10] }] })).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      automatic({
+        ...base,
+        markers: Array.from({ length: 51 }, () => ({ position: [9.99, 53.55] as const })),
+      }),
+    ).toThrow(RangeError);
+  });
 });
 
 describe('createOpenMapShot', () => {
@@ -242,6 +284,46 @@ describe('createOpenMapShot', () => {
         attribution: 'bottomright',
       }),
     ).toBe('https://maps.example.com/v1/static/positron/auto/800x600.jpg');
+  });
+
+  it('supports defaultMarkerColor and per-call markerColor (omitted when no markers)', () => {
+    const openmapshot = createOpenMapShot({
+      baseUrl: 'https://maps.example.com',
+      defaultMarkerColor: '2563eb',
+    });
+
+    // No markers -> marker_color is omitted
+    expect(openmapshot.centered([9.9937, 53.5511], 13)).toBe(
+      'https://maps.example.com/v1/static/liberty/9.9937,53.5511,13/800x600.png',
+    );
+
+    // With markers -> emits marker_color=2563eb while per-marker color overrides it
+    const withDefault = new URL(
+      openmapshot.automatic({
+        markers: [
+          { position: [9.9937, 53.5511] },
+          { position: [9.9841, 53.5413], color: 'orange' },
+        ],
+      }),
+    );
+    expect(withDefault.searchParams.get('marker_color')).toBe('2563eb');
+    expect(withDefault.searchParams.getAll('marker')).toEqual([
+      '9.9937,53.5511',
+      '9.9841,53.5413,color:orange',
+    ]);
+
+    // Per-call markerColor overrides client defaultMarkerColor
+    const overridden = new URL(
+      openmapshot.automatic({
+        markerColor: 'green',
+        markers: [{ position: [9.9937, 53.5511] }],
+      }),
+    );
+    expect(overridden.searchParams.get('marker_color')).toBe('green');
+
+    expect(() =>
+      createOpenMapShot({ baseUrl: 'https://maps.example.com', defaultMarkerColor: '#2563eb' }),
+    ).toThrow(RangeError);
   });
 
   it('validates baseUrl and defaults eagerly when creating the client', () => {

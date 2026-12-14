@@ -12,6 +12,15 @@ Minimal, open-source static map rendering API built with [Nitro.js](https://nitr
 | `dark`     | ![Hamburg - dark](examples/hamburg-dark.png)         |
 | `fiord`    | ![Hamburg - fiord](examples/hamburg-fiord.png)       |
 
+### Markers (Auto-Fit)
+
+| Example                                                            | Preview                                                                                  |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| 1 marker (Lucide `landmark` icon, `auto`)                          | ![Hamburg - 1 marker](examples/hamburg-marker-single.png)                                |
+| 5 markers (colors, `lg`/`md`/`dot`, label, Lucide icons, `auto`)   | ![Hamburg - 5 markers](examples/hamburg-markers-five.png)                                |
+| 5 default markers (bare coordinates, default `#ef4444` `md` pin)   | ![Hamburg - 5 default markers](examples/hamburg-markers-default.png)                     |
+| 5 markers with `marker_color=2563eb` and 1 `color:orange` override | ![Hamburg - 5 markers custom default color](examples/hamburg-markers-custom-default.png) |
+
 ## API
 
 ### Render Static Map
@@ -28,11 +37,13 @@ GET /v1/static/:style/:position/:size
 
 Query parameters:
 
-| Parameter     | Values                                                              | Default       | Description                                                                           |
-| ------------- | ------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------- |
-| `latlng`      | `true` \| `false`                                                   | `false`       | Interpret `position` coordinates as `lat,lon` instead of `lon,lat`                    |
-| `attribution` | `bottomright` \| `bottomleft` \| `topleft` \| `topright` \| `false` | `bottomright` | Corner for the `OpenFreeMap © OpenStreetMap` attribution badge, or `false` to disable |
-| `padding`     | `{all}` or `{top},{right},{bottom},{left}` (px, `>= 0`)             | `40`          | Padding applied when fitting `bbox` or `auto` viewports                               |
+| Parameter      | Values                                                                                               | Default       | Description                                                                                                                                                                         |
+| -------------- | ---------------------------------------------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `latlng`       | `true` \| `false`                                                                                    | `false`       | Interpret `position` coordinates as `lat,lon` instead of `lon,lat`                                                                                                                  |
+| `attribution`  | `bottomright` \| `bottomleft` \| `topleft` \| `topright` \| `false`                                  | `bottomright` | Corner for the `OpenFreeMap © OpenStreetMap` attribution badge, or `false` to disable                                                                                               |
+| `padding`      | `{all}` or `{top},{right},{bottom},{left}` (px, `>= 0`)                                              | `40`          | Padding applied when fitting `bbox` or `auto` viewports                                                                                                                             |
+| `marker_color` | 6-char hex without `#` or named color (`red`, `blue`, `green`, `orange`, `purple`, `black`, `white`) | `ef4444`      | Default color for markers without `color:...` (overridden per marker; configurable via `DEFAULT_MARKER_COLOR`)                                                                      |
+| `marker`       | Repeatable: `{lon},{lat}[,color:...,size:...,label:...\|icon:...]`                                   | `[]`          | Up to 50 markers: 6-char hex or named color (`red`, `blue`, `green`, `orange`, `purple`, `black`, `white`), size (`xs`/`dot`, `sm`, `md`, `lg`), 1–2 char `label`, or Lucide `icon` |
 
 Responses include `Content-Type` (`image/png`, `image/webp`, `image/jpeg`, or `image/avif`) and `Cache-Control: public, max-age=86400, immutable`.
 
@@ -46,12 +57,13 @@ Returns `{ "status": "ok" }`.
 
 ## Environment Variables
 
-| Variable               | Default                         | Description                                                      |
-| ---------------------- | ------------------------------- | ---------------------------------------------------------------- |
-| `OPENFREEMAP_BASE_URL` | `https://tiles.openfreemap.org` | Base URL used to fetch `${OPENFREEMAP_BASE_URL}/styles/${style}` |
-| `MAX_DIMENSION`        | `2048`                          | Maximum allowed logical image `width` and `height` (px)          |
-| `HOST`                 | `0.0.0.0`                       | Bind host for the production Node server                         |
-| `PORT`                 | `3000`                          | Bind port for the production Node server                         |
+| Variable               | Default                         | Description                                                                 |
+| ---------------------- | ------------------------------- | --------------------------------------------------------------------------- |
+| `OPENFREEMAP_BASE_URL` | `https://tiles.openfreemap.org` | Base URL used to fetch `${OPENFREEMAP_BASE_URL}/styles/${style}`            |
+| `MAX_DIMENSION`        | `2048`                          | Maximum allowed logical image `width` and `height` (px)                     |
+| `DEFAULT_MARKER_COLOR` | `ef4444`                        | Instance-wide default marker color (6-char hex without `#` or named preset) |
+| `HOST`                 | `0.0.0.0`                       | Bind host for the production Node server                                    |
+| `PORT`                 | `3000`                          | Bind port for the production Node server                                    |
 
 ## Workspace Layout
 
@@ -109,6 +121,14 @@ curl -fsS "http://localhost:3000/v1/static/liberty/9.9937,53.5511,13/800x500.png
 # Retina @2x WebP with bearing and pitch
 curl -fsS "http://localhost:3000/v1/static/bright/9.9937,53.5511,13,20,30/400x250@2x.webp" -o hamburg-bright.webp
 
+# Auto-fit 3 markers with hex/named colors, label, and Lucide icon
+curl -fsS -G "http://localhost:3000/v1/static/liberty/auto/800x500.png" \
+  --data-urlencode "padding=60" \
+  --data-urlencode "marker=9.9924,53.5503,color:red,size:lg,icon:landmark" \
+  --data-urlencode "marker=9.9841,53.5413,color:2563eb,size:md,label:A" \
+  --data-urlencode "marker=9.9978,53.5446,color:16a34a,icon:coffee" \
+  -o hamburg-markers.png
+
 # Health check
 curl -fsS "http://localhost:3000/health"
 ```
@@ -135,6 +155,16 @@ const url = openmapshot.centered([9.9937, 53.5511], 13, {
 const bboxUrl = openmapshot.bounded([9.85, 53.48, 10.12, 53.62], {
   style: MapStyle.POSITRON,
   padding: 40,
+});
+
+const markersUrl = openmapshot.automatic({
+  style: MapStyle.LIBERTY,
+  padding: 60,
+  markers: [
+    { position: [9.9924, 53.5503], color: 'red', size: 'lg', icon: 'landmark' },
+    { position: [9.9841, 53.5413], color: '2563eb', label: 'A' },
+    { position: [9.9978, 53.5446], color: '16a34a', icon: 'coffee' },
+  ],
 });
 
 // Or standalone without creating a client instance

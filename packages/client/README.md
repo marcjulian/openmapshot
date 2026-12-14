@@ -33,10 +33,15 @@ const bboxUrl = openmapshot.bounded([9.85, 53.48, 10.12, 53.62], {
 });
 // https://maps.example.com/v1/static/positron/9.85,53.48,10.12,53.62/800x600.png?padding=20%2C40%2C20%2C40
 
-// 3. Auto-fit overlays
+// 3. Auto-fit overlays (markers)
 const autoUrl = openmapshot.automatic({
   style: MapStyle.BRIGHT,
   padding: 60,
+  markers: [
+    { position: [9.9924, 53.5503], color: 'red', size: 'lg', icon: 'landmark' },
+    { position: [9.9841, 53.5413], color: '2563eb', label: 'A' },
+    { position: [9.9978, 53.5446], color: '16a34a', icon: 'coffee' },
+  ],
 });
 ```
 

@@ -85,7 +85,8 @@ export default defineHandler(async (event) => {
     { decode: true },
   );
 
-  const camera = resolveCamera(position, size, query.padding, []);
+  const overlayPoints = query.markers.map((marker) => [marker.lon, marker.lat] as const);
+  const camera = resolveCamera(position, size, query.padding, overlayPoints);
 
   try {
     const styleJson = await getStyleJson(style);
@@ -94,6 +95,7 @@ export default defineHandler(async (event) => {
       position: camera,
       size,
       attribution: query.attribution,
+      markers: query.markers,
     });
 
     const body = new Uint8Array(rendered.buffer);

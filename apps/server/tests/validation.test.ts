@@ -3,7 +3,7 @@ import {
   ALLOWED_STYLES,
   ATTRIBUTION_POSITIONS,
   createStaticMapParamsSchema,
-  getMaxDimension,
+  createStaticMapQuerySchema,
   staticMapParamsSchema,
   staticMapQuerySchema,
 } from '../server/utils/validation';
@@ -166,7 +166,7 @@ describe('staticMapParamsSchema', () => {
     expect(invalidLat).toMatchObject({ success: false });
   });
 
-  it('respects custom maxDimension option and MAX_DIMENSION env', () => {
+  it('respects custom maxDimension option', () => {
     const schema = createStaticMapParamsSchema({ maxDimension: 4096 });
     expect(
       schema.safeParse({
@@ -175,20 +175,6 @@ describe('staticMapParamsSchema', () => {
         size: '3000x2500.png',
       }),
     ).toMatchObject({ success: true });
-
-    const prev = process.env.MAX_DIMENSION;
-    try {
-      process.env.MAX_DIMENSION = '4096';
-      expect(getMaxDimension()).toBe(4096);
-      process.env.MAX_DIMENSION = 'invalid';
-      expect(getMaxDimension()).toBe(2048);
-    } finally {
-      if (prev === undefined) {
-        delete process.env.MAX_DIMENSION;
-      } else {
-        process.env.MAX_DIMENSION = prev;
-      }
-    }
   });
 
   it('rejects unsupported styles, out-of-range coordinates, and invalid sizes', () => {
@@ -236,6 +222,8 @@ describe('staticMapQuerySchema', () => {
         latlng: false,
         attribution: 'bottomright',
         padding: { top: 40, right: 40, bottom: 40, left: 40 },
+        markerColor: '#ef4444',
+        markers: [],
       },
     });
   });
@@ -253,6 +241,8 @@ describe('staticMapQuerySchema', () => {
         latlng: true,
         attribution: false,
         padding: { top: 20, right: 20, bottom: 20, left: 20 },
+        markerColor: '#ef4444',
+        markers: [],
       },
     });
 
@@ -262,6 +252,8 @@ describe('staticMapQuerySchema', () => {
         latlng: false,
         attribution: 'bottomright',
         padding: { top: 10, right: 20, bottom: 30, left: 40 },
+        markerColor: '#ef4444',
+        markers: [],
       },
     });
 
@@ -272,9 +264,147 @@ describe('staticMapQuerySchema', () => {
           latlng: false,
           attribution: pos,
           padding: { top: 40, right: 40, bottom: 40, left: 40 },
+          markerColor: '#ef4444',
+          markers: [],
         },
       });
     }
+  });
+
+  it('applies marker_color as fallback and allows per-marker color overrides', () => {
+    expect(
+      staticMapQuerySchema.safeParse({
+        marker_color: '2563eb',
+        marker: ['9.9937,53.5511', '9.9841,53.5413,color:orange,label:A'],
+      }),
+    ).toEqual({
+      success: true,
+      data: {
+        latlng: false,
+        attribution: 'bottomright',
+        padding: { top: 40, right: 40, bottom: 40, left: 40 },
+        markerColor: '#2563eb',
+        markers: [
+          { lon: 9.9937, lat: 53.5511, color: '#2563eb', size: 'md' },
+          { lon: 9.9841, lat: 53.5413, color: '#f97316', size: 'md', label: 'A' },
+        ],
+      },
+    });
+
+    const customDefaultSchema = createStaticMapQuerySchema({ defaultMarkerColor: '#16a34a' });
+    expect(
+      customDefaultSchema.safeParse({
+        marker: ['9.9937,53.5511', '9.9841,53.5413,color:purple'],
+      }),
+    ).toEqual({
+      success: true,
+      data: {
+        latlng: false,
+        attribution: 'bottomright',
+        padding: { top: 40, right: 40, bottom: 40, left: 40 },
+        markerColor: '#16a34a',
+        markers: [
+          { lon: 9.9937, lat: 53.5511, color: '#16a34a', size: 'md' },
+          { lon: 9.9841, lat: 53.5413, color: '#9333ea', size: 'md' },
+        ],
+      },
+    });
+  });
+
+  it('parses single and repeatable markers with defaults, hex/named colors, labels, sizes, and Lucide icons', () => {
+    expect(
+      staticMapQuerySchema.safeParse({
+        marker: '10.367,53.437',
+      }),
+    ).toEqual({
+      success: true,
+      data: {
+        latlng: false,
+        attribution: 'bottomright',
+        padding: { top: 40, right: 40, bottom: 40, left: 40 },
+        markerColor: '#ef4444',
+        markers: [{ lon: 10.367, lat: 53.437, color: '#ef4444', size: 'md' }],
+      },
+    });
+
+    expect(
+      staticMapQuerySchema.safeParse({
+        marker: [
+          '10.367,53.437,color:2563eb,label:A,size:lg',
+          '9.9937,53.5511,color:16a34a,icon:coffee',
+          '9.9841,53.5413,color:orange,size:dot,label:X',
+        ],
+      }),
+    ).toEqual({
+      success: true,
+      data: {
+        latlng: false,
+        attribution: 'bottomright',
+        padding: { top: 40, right: 40, bottom: 40, left: 40 },
+        markerColor: '#ef4444',
+        markers: [
+          { lon: 10.367, lat: 53.437, color: '#2563eb', size: 'lg', label: 'A' },
+          { lon: 9.9937, lat: 53.5511, color: '#16a34a', size: 'md', icon: 'coffee' },
+          { lon: 9.9841, lat: 53.5413, color: '#f97316', size: 'dot' },
+        ],
+      },
+    });
+  });
+
+  it('swaps marker coordinates when latlng=true', () => {
+    expect(
+      staticMapQuerySchema.safeParse({
+        latlng: 'true',
+        marker: '53.5511,9.9937,color:blue,icon:shopping-bag',
+      }),
+    ).toEqual({
+      success: true,
+      data: {
+        latlng: true,
+        attribution: 'bottomright',
+        padding: { top: 40, right: 40, bottom: 40, left: 40 },
+        markerColor: '#ef4444',
+        markers: [
+          { lon: 9.9937, lat: 53.5511, color: '#2563eb', size: 'md', icon: 'shopping-bag' },
+        ],
+      },
+    });
+  });
+
+  it('rejects invalid marker syntax, colors, marker_color, icons, conflicting label+icon, and >50 markers', () => {
+    expect(staticMapQuerySchema.safeParse({ marker_color: '#2563eb' })).toMatchObject({
+      success: false,
+    });
+    expect(staticMapQuerySchema.safeParse({ marker_color: 'magenta' })).toMatchObject({
+      success: false,
+    });
+    expect(staticMapQuerySchema.safeParse({ marker: '9.99' })).toMatchObject({ success: false });
+    expect(staticMapQuerySchema.safeParse({ marker: '9.99,53.55,color:#ef4444' })).toMatchObject({
+      success: false,
+    });
+    expect(staticMapQuerySchema.safeParse({ marker: '9.99,53.55,color:magenta' })).toMatchObject({
+      success: false,
+    });
+    expect(
+      staticMapQuerySchema.safeParse({ marker: '9.99,53.55,icon:../etc/passwd' }),
+    ).toMatchObject({ success: false });
+    expect(
+      staticMapQuerySchema.safeParse({ marker: '9.99,53.55,icon:not-a-real-lucide-icon' }),
+    ).toMatchObject({ success: false });
+    expect(
+      staticMapQuerySchema.safeParse({ marker: '9.99,53.55,label:A,icon:coffee' }),
+    ).toMatchObject({ success: false });
+    expect(staticMapQuerySchema.safeParse({ marker: '9.99,53.55,label:ABC' })).toMatchObject({
+      success: false,
+    });
+    expect(staticMapQuerySchema.safeParse({ marker: '9.99,53.55,size:xl' })).toMatchObject({
+      success: false,
+    });
+    expect(
+      staticMapQuerySchema.safeParse({
+        marker: Array.from({ length: 51 }, () => '9.99,53.55'),
+      }),
+    ).toMatchObject({ success: false });
   });
 
   it('rejects invalid latlng, attribution, and padding values', () => {

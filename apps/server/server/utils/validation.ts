@@ -1,5 +1,10 @@
 import * as z from 'zod';
+import { DEFAULT_MARKER_COLOR_HEX, NAMED_COLORS, normalizeColor } from './colors';
+import env, { DEFAULT_MAX_DIMENSION, MIN_DIMENSION } from './env';
+import { isValidLucideIcon } from './markers';
 import type { Padding } from './viewport';
+
+export { DEFAULT_MAX_DIMENSION, MIN_DIMENSION, NAMED_COLORS, normalizeColor };
 
 export const ALLOWED_STYLES = ['liberty', 'bright', 'positron', 'dark', 'fiord'] as const;
 
@@ -15,6 +20,19 @@ export const ATTRIBUTION_POSITIONS = ['bottomright', 'bottomleft', 'topleft', 't
 
 export type AttributionPosition = (typeof ATTRIBUTION_POSITIONS)[number];
 export type AttributionOption = AttributionPosition | false;
+
+export const MARKER_SIZES = ['xs', 'dot', 'sm', 'md', 'lg'] as const;
+
+export type MarkerSize = (typeof MARKER_SIZES)[number];
+
+export interface ParsedMarker {
+  lon: number;
+  lat: number;
+  color: string;
+  size: MarkerSize;
+  label?: string;
+  icon?: string;
+}
 
 export interface ParsedCenterPosition {
   mode: 'center';
@@ -50,27 +68,21 @@ export interface StaticMapQuery {
   latlng: boolean;
   attribution: AttributionOption;
   padding: Padding;
+  markerColor: string;
+  markers: ParsedMarker[];
 }
 
-export const MIN_DIMENSION = 64;
-export const DEFAULT_MAX_DIMENSION = 2048;
 export const DEFAULT_PADDING = 40;
+export const DEFAULT_MARKER_COLOR = DEFAULT_MARKER_COLOR_HEX;
+export const DEFAULT_MARKER_SIZE: MarkerSize = 'md';
+export const MAX_MARKERS = 50;
 
 const NUMBER_PATTERN = /^-?(?:\d+\.?\d*|\.\d+)$/;
 const INTEGER_PATTERN = /^\d+$/;
 const SIZE_PATTERN = /^(\d+)x(\d+)(@2x)?\.([a-z]+)$/i;
+const LABEL_PATTERN = /^[a-zA-Z0-9]{1,2}$/;
 
-export function getMaxDimension(): number {
-  const raw = process.env.MAX_DIMENSION?.trim();
-  if (!raw) {
-    return DEFAULT_MAX_DIMENSION;
-  }
-  const parsed = Number(raw);
-  if (!Number.isInteger(parsed) || parsed < MIN_DIMENSION) {
-    return DEFAULT_MAX_DIMENSION;
-  }
-  return parsed;
-}
+const MARKER_SIZE_SET = new Set<string>(MARKER_SIZES);
 
 const styleSchema = z.enum(ALLOWED_STYLES, {
   error: `style must be one of: ${ALLOWED_STYLES.join(', ')}`,
@@ -149,6 +161,7 @@ function parseNumericParts(
   parts: string[],
   labels: readonly string[],
   ctx: z.RefinementCtx,
+  pathPrefix: (string | number)[] = [],
 ): number[] | null {
   const numericValues: number[] = [];
 
@@ -157,7 +170,7 @@ function parseNumericParts(
     if (!NUMBER_PATTERN.test(part)) {
       ctx.addIssue({
         code: 'custom',
-        path: [labels[i]!],
+        path: [...pathPrefix, labels[i]!],
         message: `${labels[i]} must be a valid number`,
       });
       return null;
@@ -166,7 +179,7 @@ function parseNumericParts(
     if (!Number.isFinite(num)) {
       ctx.addIssue({
         code: 'custom',
-        path: [labels[i]!],
+        path: [...pathPrefix, labels[i]!],
         message: `${labels[i]} must be a finite number`,
       });
       return null;
@@ -175,6 +188,157 @@ function parseNumericParts(
   }
 
   return numericValues;
+}
+
+function parseMarkerString(
+  raw: string,
+  index: number,
+  latlng: boolean,
+  fallbackColor: string,
+  ctx: z.RefinementCtx,
+): ParsedMarker | null {
+  const pathPrefix: (string | number)[] = ['marker', index];
+  const parts = raw.split(',');
+
+  if (parts.length < 2) {
+    ctx.addIssue({
+      code: 'custom',
+      path: pathPrefix,
+      message: 'marker must be formatted as {lon},{lat}[,key:value,...]',
+    });
+    return null;
+  }
+
+  const coordLabels = latlng ? (['lat', 'lon'] as const) : (['lon', 'lat'] as const);
+  const coords = parseNumericParts(parts.slice(0, 2), coordLabels, ctx, pathPrefix);
+  if (!coords) {
+    return null;
+  }
+
+  const lon = latlng ? coords[1]! : coords[0]!;
+  const lat = latlng ? coords[0]! : coords[1]!;
+
+  const lonCheck = lonSchema.safeParse(lon);
+  const latCheck = latSchema.safeParse(lat);
+  if (!lonCheck.success || !latCheck.success) {
+    if (!lonCheck.success) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [...pathPrefix, 'lon'],
+        message: lonCheck.error.issues[0]!.message,
+      });
+    }
+    if (!latCheck.success) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [...pathPrefix, 'lat'],
+        message: latCheck.error.issues[0]!.message,
+      });
+    }
+    return null;
+  }
+
+  let color = fallbackColor;
+  let size: MarkerSize = DEFAULT_MARKER_SIZE;
+  let label: string | undefined;
+  let icon: string | undefined;
+
+  for (let i = 2; i < parts.length; i++) {
+    const token = parts[i]!.trim();
+    const colonIdx = token.indexOf(':');
+    if (colonIdx <= 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: pathPrefix,
+        message: `invalid marker option "${token}" (expected key:value)`,
+      });
+      return null;
+    }
+
+    const key = token.slice(0, colonIdx).trim().toLowerCase();
+    const value = token.slice(colonIdx + 1).trim();
+
+    switch (key) {
+      case 'color': {
+        const normalized = normalizeColor(value);
+        if (!normalized) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...pathPrefix, 'color'],
+            message: `invalid marker color "${value}" (use 6-char hex without # or one of: ${Object.keys(NAMED_COLORS).join(', ')})`,
+          });
+          return null;
+        }
+        color = normalized;
+        break;
+      }
+      case 'size': {
+        const lower = value.toLowerCase();
+        if (!MARKER_SIZE_SET.has(lower)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...pathPrefix, 'size'],
+            message: `marker size must be one of: ${MARKER_SIZES.join(', ')}`,
+          });
+          return null;
+        }
+        size = lower as MarkerSize;
+        break;
+      }
+      case 'label': {
+        if (!LABEL_PATTERN.test(value)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...pathPrefix, 'label'],
+            message: 'marker label must be 1 to 2 alphanumeric characters',
+          });
+          return null;
+        }
+        label = value;
+        break;
+      }
+      case 'icon': {
+        const iconName = value.toLowerCase();
+        if (!isValidLucideIcon(iconName)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...pathPrefix, 'icon'],
+            message: `unknown Lucide icon "${value}"`,
+          });
+          return null;
+        }
+        icon = iconName;
+        break;
+      }
+      default: {
+        ctx.addIssue({
+          code: 'custom',
+          path: pathPrefix,
+          message: `unknown marker option "${key}" (allowed: color, size, label, icon)`,
+        });
+        return null;
+      }
+    }
+  }
+
+  if (label && icon) {
+    ctx.addIssue({
+      code: 'custom',
+      path: pathPrefix,
+      message: 'marker cannot specify both "label" and "icon"',
+    });
+    return null;
+  }
+
+  const isDot = size === 'xs' || size === 'dot';
+  return {
+    lon,
+    lat,
+    color,
+    size,
+    ...(!isDot && label ? { label } : {}),
+    ...(!isDot && icon ? { icon } : {}),
+  };
 }
 
 function createPositionParamSchema(latlng: boolean) {
@@ -363,15 +527,88 @@ const paddingQuerySchema = z
     };
   });
 
-export const staticMapQuerySchema = z.object({
-  latlng: latlngQuerySchema,
-  attribution: attributionQuerySchema,
-  padding: paddingQuerySchema,
-});
+const rawMarkerQuerySchema = z
+  .union([z.string(), z.array(z.string())])
+  .optional()
+  .transform((val): string[] => {
+    if (val === undefined) {
+      return [];
+    }
+    return Array.isArray(val) ? val : [val];
+  });
+
+function createMarkerColorQuerySchema(defaultMarkerColor: string) {
+  return z
+    .string()
+    .optional()
+    .transform((raw, ctx): string => {
+      if (raw === undefined || raw === '') {
+        return defaultMarkerColor;
+      }
+      const normalized = normalizeColor(raw);
+      if (!normalized) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `invalid marker_color "${raw}" (use 6-char hex without # or one of: ${Object.keys(NAMED_COLORS).join(', ')})`,
+        });
+        return z.NEVER;
+      }
+      return normalized;
+    });
+}
+
+export function createStaticMapQuerySchema(options?: { defaultMarkerColor?: string }) {
+  const defaultMarkerColor = options?.defaultMarkerColor ?? env.DEFAULT_MARKER_COLOR;
+
+  return z
+    .object({
+      latlng: latlngQuerySchema,
+      attribution: attributionQuerySchema,
+      padding: paddingQuerySchema,
+      marker_color: createMarkerColorQuerySchema(defaultMarkerColor),
+      marker: rawMarkerQuerySchema,
+    })
+    .transform((data, ctx): StaticMapQuery => {
+      if (data.marker.length > MAX_MARKERS) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['marker'],
+          message: `at most ${MAX_MARKERS} markers are allowed per request`,
+        });
+        return z.NEVER;
+      }
+
+      const markers: ParsedMarker[] = [];
+      let hasError = false;
+
+      for (let i = 0; i < data.marker.length; i++) {
+        const parsed = parseMarkerString(data.marker[i]!, i, data.latlng, data.marker_color, ctx);
+        if (parsed) {
+          markers.push(parsed);
+        } else {
+          hasError = true;
+        }
+      }
+
+      if (hasError) {
+        return z.NEVER;
+      }
+
+      return {
+        latlng: data.latlng,
+        attribution: data.attribution,
+        padding: data.padding,
+        markerColor: data.marker_color,
+        markers,
+      };
+    });
+}
+
+export const staticMapQuerySchema = createStaticMapQuerySchema();
 
 export function createStaticMapParamsSchema(options?: { latlng?: boolean; maxDimension?: number }) {
   const latlng = options?.latlng ?? false;
-  const maxDimension = options?.maxDimension ?? getMaxDimension();
+  const maxDimension = options?.maxDimension ?? env.MAX_DIMENSION;
 
   return z.object({
     style: styleSchema,
