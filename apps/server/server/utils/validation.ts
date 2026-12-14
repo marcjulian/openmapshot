@@ -5,6 +5,8 @@ import {
   NAMED_COLORS,
   normalizeColor,
   normalizeColorWithAlpha,
+  normalizeFlexibleColor,
+  normalizeFlexibleColorWithAlpha,
   type ColorWithOpacity,
 } from './colors';
 import env, { DEFAULT_MAX_DIMENSION, MIN_DIMENSION } from './env';
@@ -101,12 +103,28 @@ export interface StaticMapQuery {
   paths: ParsedPath[];
 }
 
+export interface ParsedStaticMapPostBody {
+  style: MapStyle;
+  position: ParsedPosition;
+  size: ParsedSize;
+  attribution: AttributionOption;
+  padding: Padding;
+  markerColor: string;
+  markers: ParsedMarker[];
+  paths: ParsedPath[];
+}
+
 export const DEFAULT_PADDING = 40;
 export const DEFAULT_MARKER_COLOR = DEFAULT_MARKER_COLOR_HEX;
 export const DEFAULT_MARKER_SIZE: MarkerSize = 'md';
 export const DEFAULT_MARKER_SHAPE: MarkerShape = 'pin';
+export const DEFAULT_WIDTH = 800;
+export const DEFAULT_HEIGHT = 600;
 export const MAX_MARKERS = 50;
 export const MAX_PATHS = 20;
+export const MAX_POST_MARKERS = 500;
+export const MAX_POST_PATHS = 100;
+export const MAX_POST_BODY_BYTES = 1_048_576;
 export const DEFAULT_PATH_WIDTH = 3;
 export const MIN_PATH_WIDTH = 1;
 export const MAX_PATH_WIDTH = 20;
@@ -968,6 +986,398 @@ export function createStaticMapQuerySchema(options?: {
 }
 
 export const staticMapQuerySchema = createStaticMapQuerySchema();
+
+const postPositionSchema = z.union([
+  z.literal('auto').transform((): ParsedAutoPosition => ({ mode: 'auto' })),
+  z
+    .object({
+      lon: lonSchema,
+      lat: latSchema,
+      zoom: z
+        .number()
+        .min(0, 'zoom must be between 0 and 20')
+        .max(20, 'zoom must be between 0 and 20'),
+      bearing: z
+        .number()
+        .min(0, 'bearing must be between 0 and 360')
+        .max(360, 'bearing must be between 0 and 360')
+        .default(0),
+      pitch: z
+        .number()
+        .min(0, 'pitch must be between 0 and 60')
+        .max(60, 'pitch must be between 0 and 60')
+        .default(0),
+    })
+    .transform((val): ParsedCenterPosition => ({ mode: 'center', ...val })),
+  boundsValuesSchema.transform((val): ParsedBoundsPosition => ({ mode: 'bbox', ...val })),
+  z
+    .tuple([lonSchema, latSchema, lonSchema, latSchema])
+    .transform((tuple, ctx): ParsedBoundsPosition => {
+      const parsed = boundsValuesSchema.safeParse({
+        minLon: tuple[0],
+        minLat: tuple[1],
+        maxLon: tuple[2],
+        maxLat: tuple[3],
+      });
+      if (!parsed.success) {
+        for (const issue of parsed.error.issues) {
+          ctx.addIssue({
+            code: 'custom',
+            path: issue.path,
+            message: issue.message,
+          });
+        }
+        return z.NEVER;
+      }
+      return { mode: 'bbox', ...parsed.data };
+    }),
+]);
+
+const nonNegativeIntSchema = z
+  .number()
+  .int('padding values must be integers')
+  .min(0, 'padding values must be non-negative');
+
+const postPaddingSchema = z
+  .union([
+    nonNegativeIntSchema,
+    z.tuple([
+      nonNegativeIntSchema,
+      nonNegativeIntSchema,
+      nonNegativeIntSchema,
+      nonNegativeIntSchema,
+    ]),
+  ])
+  .default(DEFAULT_PADDING)
+  .transform((val): Padding => {
+    if (typeof val === 'number') {
+      return { top: val, right: val, bottom: val, left: val };
+    }
+    return { top: val[0], right: val[1], bottom: val[2], left: val[3] };
+  });
+
+const postAttributionSchema = z
+  .union([z.enum(ATTRIBUTION_POSITIONS), z.literal(false)])
+  .default('bottomright');
+
+const postMarkerInputSchema = z.object({
+  lon: lonSchema,
+  lat: latSchema,
+  color: z.string().optional(),
+  fg: z.string().optional(),
+  size: z
+    .enum(MARKER_SIZES, { error: `marker size must be one of: ${MARKER_SIZES.join(', ')}` })
+    .default(DEFAULT_MARKER_SIZE),
+  shape: z
+    .enum(MARKER_SHAPES, { error: `marker shape must be one of: ${MARKER_SHAPES.join(', ')}` })
+    .default(DEFAULT_MARKER_SHAPE),
+  anchor: z
+    .enum(MARKER_ANCHORS, { error: `marker anchor must be one of: ${MARKER_ANCHORS.join(', ')}` })
+    .optional(),
+  label: z.string().optional(),
+  icon: z.string().optional(),
+});
+
+const postPathInputSchema = z.object({
+  coordinates: z
+    .array(z.tuple([lonSchema, latSchema]))
+    .min(2, 'path must contain at least 2 coordinates')
+    .max(MAX_PATH_VERTICES, `path exceeds maximum of ${MAX_PATH_VERTICES} vertices`)
+    .optional(),
+  encoded: z.string().min(1, 'encoded polyline must not be empty').optional(),
+  stroke: z.string().optional(),
+  width: z
+    .number()
+    .min(MIN_PATH_WIDTH, `path width must be between ${MIN_PATH_WIDTH} and ${MAX_PATH_WIDTH}`)
+    .max(MAX_PATH_WIDTH, `path width must be between ${MIN_PATH_WIDTH} and ${MAX_PATH_WIDTH}`)
+    .default(DEFAULT_PATH_WIDTH),
+  fill: z.string().optional(),
+});
+
+export function createStaticMapPostBodySchema(options?: {
+  maxDimension?: number;
+  defaultMarkerColor?: string;
+  defaultPathColor?: ColorWithOpacity;
+}) {
+  const maxDimension = options?.maxDimension ?? env.MAX_DIMENSION;
+  const defaultMarkerColor = options?.defaultMarkerColor ?? env.DEFAULT_MARKER_COLOR;
+  const defaultPathColor = options?.defaultPathColor ?? env.DEFAULT_PATH_COLOR;
+  const sizeValuesSchema = createSizeValuesSchema(maxDimension);
+
+  return z
+    .object({
+      style: styleSchema.default('liberty'),
+      position: postPositionSchema,
+      width: z
+        .number()
+        .int()
+        .min(MIN_DIMENSION, `width must be between ${MIN_DIMENSION} and ${maxDimension}`)
+        .max(maxDimension, `width must be between ${MIN_DIMENSION} and ${maxDimension}`)
+        .default(DEFAULT_WIDTH),
+      height: z
+        .number()
+        .int()
+        .min(MIN_DIMENSION, `height must be between ${MIN_DIMENSION} and ${maxDimension}`)
+        .max(maxDimension, `height must be between ${MIN_DIMENSION} and ${maxDimension}`)
+        .default(DEFAULT_HEIGHT),
+      ratio: z.union([z.literal(1), z.literal(2)]).default(1),
+      format: formatInputSchema.default('png'),
+      attribution: postAttributionSchema,
+      padding: postPaddingSchema,
+      markerColor: z.string().optional(),
+      markers: z
+        .array(postMarkerInputSchema)
+        .max(MAX_POST_MARKERS, `at most ${MAX_POST_MARKERS} markers are allowed per request`)
+        .default([]),
+      paths: z
+        .array(postPathInputSchema)
+        .max(MAX_POST_PATHS, `at most ${MAX_POST_PATHS} paths are allowed per request`)
+        .default([]),
+    })
+    .transform((data, ctx): ParsedStaticMapPostBody => {
+      let hasError = false;
+
+      let resolvedMarkerColor = defaultMarkerColor;
+      if (data.markerColor !== undefined) {
+        const normalized = normalizeFlexibleColor(data.markerColor);
+        if (!normalized) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['markerColor'],
+            message: `invalid markerColor "${data.markerColor}" (use hex color or one of: ${Object.keys(NAMED_COLORS).join(', ')})`,
+          });
+          hasError = true;
+        } else {
+          resolvedMarkerColor = normalized;
+        }
+      }
+
+      const parsedSize = sizeValuesSchema.safeParse({
+        width: data.width,
+        height: data.height,
+        ratio: data.ratio,
+        format: data.format,
+      });
+      if (!parsedSize.success) {
+        for (const issue of parsedSize.error.issues) {
+          ctx.addIssue({
+            code: 'custom',
+            path: issue.path,
+            message: issue.message,
+          });
+        }
+        hasError = true;
+      }
+
+      const markers: ParsedMarker[] = [];
+      for (let i = 0; i < data.markers.length; i++) {
+        const m = data.markers[i]!;
+        const prefix: (string | number)[] = ['markers', i];
+
+        let color = resolvedMarkerColor;
+        if (m.color !== undefined) {
+          const normalized = normalizeFlexibleColor(m.color);
+          if (!normalized) {
+            ctx.addIssue({
+              code: 'custom',
+              path: [...prefix, 'color'],
+              message: `invalid marker color "${m.color}" (use hex color or one of: ${Object.keys(NAMED_COLORS).join(', ')})`,
+            });
+            hasError = true;
+            continue;
+          }
+          color = normalized;
+        }
+
+        let fg: string | undefined;
+        if (m.fg !== undefined) {
+          const normalized = normalizeFlexibleColor(m.fg);
+          if (!normalized) {
+            ctx.addIssue({
+              code: 'custom',
+              path: [...prefix, 'fg'],
+              message: `invalid marker fg "${m.fg}" (use hex color or one of: ${Object.keys(NAMED_COLORS).join(', ')})`,
+            });
+            hasError = true;
+            continue;
+          }
+          fg = normalized;
+        }
+
+        if (m.label !== undefined && m.icon !== undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            path: prefix,
+            message: 'marker cannot specify both "label" and "icon"',
+          });
+          hasError = true;
+          continue;
+        }
+
+        if (m.label !== undefined && !LABEL_PATTERN.test(m.label)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...prefix, 'label'],
+            message: 'marker label must be 1 to 2 alphanumeric characters',
+          });
+          hasError = true;
+          continue;
+        }
+
+        let icon: string | undefined;
+        if (m.icon !== undefined) {
+          const iconName = m.icon.trim().toLowerCase();
+          if (!isValidLucideIcon(iconName)) {
+            ctx.addIssue({
+              code: 'custom',
+              path: [...prefix, 'icon'],
+              message: `unknown Lucide icon "${m.icon}"`,
+            });
+            hasError = true;
+            continue;
+          }
+          icon = iconName;
+        }
+
+        const isDot = m.size === 'xs' || m.size === 'dot';
+        if (m.shape === 'none') {
+          if (isDot) {
+            ctx.addIssue({
+              code: 'custom',
+              path: [...prefix, 'shape'],
+              message: 'marker with shape "none" cannot use size "xs" or "dot"',
+            });
+            hasError = true;
+            continue;
+          }
+          if (!m.label && !icon) {
+            ctx.addIssue({
+              code: 'custom',
+              path: [...prefix, 'shape'],
+              message: 'marker with shape "none" requires either "icon" or "label"',
+            });
+            hasError = true;
+            continue;
+          }
+        }
+
+        markers.push({
+          lon: m.lon,
+          lat: m.lat,
+          color,
+          ...(!isDot && fg ? { fg } : {}),
+          size: m.size,
+          shape: m.shape,
+          ...(m.anchor ? { anchor: m.anchor } : {}),
+          ...(!isDot && m.label ? { label: m.label } : {}),
+          ...(!isDot && icon ? { icon } : {}),
+        });
+      }
+
+      const paths: ParsedPath[] = [];
+      for (let i = 0; i < data.paths.length; i++) {
+        const p = data.paths[i]!;
+        const prefix: (string | number)[] = ['paths', i];
+        const hasCoords = p.coordinates !== undefined;
+        const hasEncoded = p.encoded !== undefined;
+
+        if (hasCoords === hasEncoded) {
+          ctx.addIssue({
+            code: 'custom',
+            path: prefix,
+            message: 'path must specify either "coordinates" or "encoded" (not both)',
+          });
+          hasError = true;
+          continue;
+        }
+
+        let stroke = defaultPathColor.color;
+        let strokeOpacity = defaultPathColor.opacity;
+        if (p.stroke !== undefined) {
+          const parsed = normalizeFlexibleColorWithAlpha(p.stroke);
+          if (!parsed) {
+            ctx.addIssue({
+              code: 'custom',
+              path: [...prefix, 'stroke'],
+              message: `invalid path stroke "${p.stroke}" (use hex color or one of: ${Object.keys(NAMED_COLORS).join(', ')})`,
+            });
+            hasError = true;
+            continue;
+          }
+          stroke = parsed.color;
+          strokeOpacity = parsed.opacity;
+        }
+
+        let fill: string | undefined;
+        let fillOpacity: number | undefined;
+        if (p.fill !== undefined) {
+          const parsed = normalizeFlexibleColorWithAlpha(p.fill);
+          if (!parsed) {
+            ctx.addIssue({
+              code: 'custom',
+              path: [...prefix, 'fill'],
+              message: `invalid path fill "${p.fill}" (use hex color or one of: ${Object.keys(NAMED_COLORS).join(', ')})`,
+            });
+            hasError = true;
+            continue;
+          }
+          fill = parsed.color;
+          fillOpacity = parsed.opacity;
+        }
+
+        let coordinates: [number, number][];
+        if (p.encoded !== undefined) {
+          try {
+            coordinates = decodePolyline(p.encoded, MAX_PATH_VERTICES);
+          } catch (error) {
+            ctx.addIssue({
+              code: 'custom',
+              path: [...prefix, 'encoded'],
+              message: error instanceof Error ? error.message : 'invalid encoded polyline',
+            });
+            hasError = true;
+            continue;
+          }
+          if (coordinates.length < 2) {
+            ctx.addIssue({
+              code: 'custom',
+              path: [...prefix, 'encoded'],
+              message: 'encoded polyline must contain at least 2 points',
+            });
+            hasError = true;
+            continue;
+          }
+        } else {
+          coordinates = p.coordinates!;
+        }
+
+        paths.push({
+          coordinates,
+          stroke,
+          strokeOpacity,
+          width: p.width,
+          ...(fill !== undefined ? { fill, fillOpacity } : {}),
+        });
+      }
+
+      if (hasError || !parsedSize.success) {
+        return z.NEVER;
+      }
+
+      return {
+        style: data.style,
+        position: data.position,
+        size: parsedSize.data,
+        attribution: data.attribution,
+        padding: data.padding,
+        markerColor: resolvedMarkerColor,
+        markers,
+        paths,
+      };
+    });
+}
+
+export const staticMapPostBodySchema = createStaticMapPostBodySchema();
 
 export function createStaticMapParamsSchema(options?: { latlng?: boolean; maxDimension?: number }) {
   const latlng = options?.latlng ?? false;

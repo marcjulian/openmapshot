@@ -13,15 +13,16 @@ openmapshot/
 │       ├── routes/
 │       │   ├── health.get.ts
 │       │   └── v1/
-│       │       ├── static.post.ts                        # v1.1+
+│       │       ├── static.post.ts                        # POST /v1/static (JSON payload)
 │       │       └── static/[style]/[position]/[size].get.ts
 │       └── utils/
 │           ├── validation.ts     # Zod v4 schemas (params, query, POST body)
+│           ├── static-request.ts # Shared camera resolution & validation error helpers
 │           ├── styles.ts         # OpenFreeMap style fetch + in-memory cache
-│           ├── viewport.ts       # Web Mercator bbox & auto-fit math (v1.0)
-│           ├── markers.ts        # SVG pin/dot/Lucide -> sharp RGBA -> map.addImage (v1.0)
-│           ├── paths.ts          # Polyline decoding & GeoJSON line/fill builders (v1.0)
-│           ├── attribution.ts    # ODbL attribution SVG badge compositing (v0.1)
+│           ├── viewport.ts       # Web Mercator bbox & auto-fit math
+│           ├── markers.ts        # SVG pin/circle/bare/dot/Lucide -> sharp RGBA -> map.addImage
+│           ├── paths.ts          # Polyline decoding & GeoJSON line/fill builders
+│           ├── attribution.ts    # ODbL attribution SVG badge compositing
 │           └── renderer.ts       # MapLibre Native render + sharp encode/composite
 ├── packages/client/              # @openmapshot/client (tsdown, zero runtime deps)
 │   └── src/
@@ -36,11 +37,11 @@ openmapshot/
 
 ### Endpoints
 
-| Method | Path                                | Purpose                                        |
-| ------ | ----------------------------------- | ---------------------------------------------- |
-| `GET`  | `/health`                           | Liveness check returning `{ "status": "ok" }`  |
-| `GET`  | `/v1/static/:style/:position/:size` | Cacheable static map image render              |
-| `POST` | `/v1/static`                        | JSON payload render for large overlays (v1.1+) |
+| Method | Path                                | Purpose                                                |
+| ------ | ----------------------------------- | ------------------------------------------------------ |
+| `GET`  | `/health`                           | Liveness check returning `{ "status": "ok" }`          |
+| `GET`  | `/v1/static/:style/:position/:size` | Cacheable static map image render                      |
+| `POST` | `/v1/static`                        | JSON payload render mirroring `GET` for large overlays |
 
 ### Path Parameters
 
@@ -135,9 +136,11 @@ Examples:
 
 - Decode coords / `enc:` polylines into GeoJSON `LineString` (and `Polygon` when `fill` is present), attach via `map.addSource()` + `map.addLayer()`, respecting `before_layer` when valid in the loaded style.
 
-### Large Payloads (`POST /v1/static`, v1.1+)
+### Large Payloads (`POST /v1/static`)
 
-Accepts `application/json` mirroring all `GET` options plus a `geojson` field (`Feature` | `FeatureCollection` | `Geometry`) styled via `simplestyle-spec` (`stroke`, `stroke-width`, `stroke-opacity`, `fill`, `fill-opacity`, `marker-color`, `marker-size`, `marker-symbol`), bypassing the ~8 KB URL length limit.
+Accepts `application/json` (up to `1 MB`, returning `413` if exceeded) mirroring all `GET` options (`style`, `position` as `'auto'` | `{ lon, lat, zoom, bearing?, pitch? }` | `{ minLon, minLat, maxLon, maxLat }` | `[minLon, minLat, maxLon, maxLat]`, `width`, `height`, `ratio`, `format`, `attribution`, `padding`, `markerColor`, `markers` up to `500`, `paths` up to `100`, with optional `#` prefix on JSON hex colors), bypassing the ~8 KB URL length limit. Returns `Cache-Control: no-store`.
+
+_(Planned for v1.1+: full `geojson` (`simplestyle-spec`) payloads and `before_layer` ordering.)_
 
 ### Viewport Fitting (`bbox` & `auto`)
 

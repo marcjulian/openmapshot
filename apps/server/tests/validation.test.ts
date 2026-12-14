@@ -5,8 +5,10 @@ import {
   ALLOWED_STYLES,
   ATTRIBUTION_POSITIONS,
   createStaticMapParamsSchema,
+  createStaticMapPostBodySchema,
   createStaticMapQuerySchema,
   staticMapParamsSchema,
+  staticMapPostBodySchema,
   staticMapQuerySchema,
 } from '../server/utils/validation';
 
@@ -512,6 +514,149 @@ describe('staticMapQuerySchema', () => {
     expect(staticMapQuerySchema.safeParse({ padding: '10,abc,30,40' })).toMatchObject({
       success: false,
     });
+  });
+});
+
+describe('staticMapPostBodySchema', () => {
+  it('parses center, bbox (object & tuple), and auto POST bodies with defaults', () => {
+    expect(
+      staticMapPostBodySchema.safeParse({
+        position: { lon: 9.9937, lat: 53.5511, zoom: 13 },
+      }),
+    ).toEqual({
+      success: true,
+      data: {
+        style: 'liberty',
+        position: { mode: 'center', lon: 9.9937, lat: 53.5511, zoom: 13, bearing: 0, pitch: 0 },
+        size: { width: 800, height: 600, ratio: 1, format: 'png' },
+        attribution: 'bottomright',
+        padding: { top: 40, right: 40, bottom: 40, left: 40 },
+        markerColor: '#ef4444',
+        markers: [],
+        paths: [],
+      },
+    });
+
+    expect(
+      staticMapPostBodySchema.safeParse({
+        style: 'dark',
+        position: [9.85, 53.48, 10.12, 53.62],
+        width: 1200,
+        height: 630,
+        ratio: 2,
+        format: 'jpg',
+        attribution: false,
+        padding: [10, 20, 30, 40],
+      }),
+    ).toEqual({
+      success: true,
+      data: {
+        style: 'dark',
+        position: { mode: 'bbox', minLon: 9.85, minLat: 53.48, maxLon: 10.12, maxLat: 53.62 },
+        size: { width: 1200, height: 630, ratio: 2, format: 'jpeg' },
+        attribution: false,
+        padding: { top: 10, right: 20, bottom: 30, left: 40 },
+        markerColor: '#ef4444',
+        markers: [],
+        paths: [],
+      },
+    });
+  });
+
+  it('parses markers (with optional # hex) and paths in POST body', () => {
+    const result = staticMapPostBodySchema.safeParse({
+      position: 'auto',
+      markerColor: '#e11d48',
+      markers: [
+        { lon: 9.9924, lat: 53.5503, icon: 'landmark', fg: '#facc15', size: 'lg' },
+        {
+          lon: 9.9841,
+          lat: 53.5413,
+          shape: 'none',
+          color: '2563eb',
+          icon: 'heart',
+          anchor: 'bottom',
+        },
+      ],
+      paths: [
+        {
+          coordinates: [
+            [9.97, 53.545],
+            [9.99, 53.55],
+          ],
+          stroke: '#2563eb',
+          width: 4,
+        },
+      ],
+    });
+
+    expect(result).toEqual({
+      success: true,
+      data: {
+        style: 'liberty',
+        position: { mode: 'auto' },
+        size: { width: 800, height: 600, ratio: 1, format: 'png' },
+        attribution: 'bottomright',
+        padding: { top: 40, right: 40, bottom: 40, left: 40 },
+        markerColor: '#e11d48',
+        markers: [
+          {
+            lon: 9.9924,
+            lat: 53.5503,
+            color: '#e11d48',
+            fg: '#facc15',
+            size: 'lg',
+            shape: 'pin',
+            icon: 'landmark',
+          },
+          {
+            lon: 9.9841,
+            lat: 53.5413,
+            color: '#2563eb',
+            size: 'md',
+            shape: 'none',
+            anchor: 'bottom',
+            icon: 'heart',
+          },
+        ],
+        paths: [
+          {
+            coordinates: [
+              [9.97, 53.545],
+              [9.99, 53.55],
+            ],
+            stroke: '#2563eb',
+            strokeOpacity: 1,
+            width: 4,
+          },
+        ],
+      },
+    });
+  });
+
+  it('rejects invalid POST payloads, conflicting path fields, invalid shape:none, and oversized dimensions', () => {
+    const schema = createStaticMapPostBodySchema({ maxDimension: 1024 });
+    expect(schema.safeParse({ position: 'auto', width: 2048 })).toMatchObject({ success: false });
+    expect(
+      staticMapPostBodySchema.safeParse({
+        position: 'auto',
+        markers: [{ lon: 9.99, lat: 53.55, shape: 'none' }],
+      }),
+    ).toMatchObject({ success: false });
+    expect(
+      staticMapPostBodySchema.safeParse({
+        position: 'auto',
+        paths: [
+          {
+            coordinates: [
+              [9.99, 53.55],
+              [10.0, 53.56],
+            ],
+            encoded: '_p~iF~ps|U',
+          },
+        ],
+      }),
+    ).toMatchObject({ success: false });
   });
 });
 

@@ -50,6 +50,15 @@ Query parameters:
 
 Responses include `Content-Type` (`image/png`, `image/webp`, `image/jpeg`, or `image/avif`) and `Cache-Control: public, max-age=86400, immutable`.
 
+### Render Static Map (POST — Large Overlays)
+
+```http
+POST /v1/static
+Content-Type: application/json
+```
+
+Accepts a JSON body (up to `1 MB`) mirroring all `GET` options (`style`, `position` as `"auto"` | `{ lon, lat, zoom, bearing?, pitch? }` | `{ minLon, minLat, maxLon, maxLat }` | `[minLon, minLat, maxLon, maxLat]`, `width`, `height`, `ratio`, `format`, `attribution`, `padding`, `markerColor`, up to `500` `markers`, up to `100` `paths`). Hex colors in JSON accept an optional leading `#`. Responds with the binary image and `Cache-Control: no-store`.
+
 ### Health Check
 
 ```http
@@ -149,6 +158,26 @@ curl -fsS -G "http://localhost:3000/v1/static/liberty/auto/800x500.png" \
   --data-urlencode "marker=9.9699,53.5459,color:16a34a,label:S" \
   --data-urlencode "marker=10.0069,53.5530,color:ef4444,label:E" \
   -o hamburg-path-route.png
+
+# POST /v1/static with JSON markers and paths
+curl -fsS -X POST "http://localhost:3000/v1/static" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "style": "liberty",
+    "position": "auto",
+    "width": 800,
+    "height": 500,
+    "format": "webp",
+    "padding": 60,
+    "markers": [
+      { "lon": 9.9924, "lat": 53.5503, "color": "#111827", "fg": "#facc15", "size": "lg", "icon": "landmark" },
+      { "lon": 9.9841, "lat": 53.5413, "shape": "none", "color": "#e11d48", "size": "lg", "icon": "heart", "anchor": "bottom" }
+    ],
+    "paths": [
+      { "coordinates": [[9.9699, 53.5459], [9.9841, 53.5413], [9.9924, 53.5503]], "stroke": "#2563eb", "width": 4 }
+    ]
+  }' \
+  -o hamburg-post.webp
 
 # Health check
 curl -fsS "http://localhost:3000/health"

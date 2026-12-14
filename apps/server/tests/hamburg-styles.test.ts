@@ -329,4 +329,92 @@ describe('static map API (Hamburg examples)', () => {
     expect(meta.height).toBe(500);
     await writeFile(resolve(EXAMPLES_DIR, 'hamburg-path-route.png'), buf);
   });
+
+  it('renders Hamburg via POST /v1/static with markers and paths and validates errors', async () => {
+    const res = await fetch(`${baseUrl}/v1/static`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        style: 'liberty',
+        position: 'auto',
+        width: 800,
+        height: 500,
+        format: 'webp',
+        padding: 60,
+        markerColor: '#e11d48',
+        markers: [
+          {
+            lon: 9.9924,
+            lat: 53.5503,
+            shape: 'pin',
+            color: '#111827',
+            fg: '#facc15',
+            size: 'lg',
+            icon: 'landmark',
+          },
+          {
+            lon: 9.9841,
+            lat: 53.5413,
+            shape: 'none',
+            color: '#e11d48',
+            size: 'lg',
+            icon: 'heart',
+            anchor: 'bottom',
+          },
+          {
+            lon: 10.0069,
+            lat: 53.553,
+            shape: 'circle',
+            color: '#16a34a',
+            icon: 'train-front',
+          },
+        ],
+        paths: [
+          {
+            coordinates: [
+              [9.9699, 53.5459],
+              [9.9841, 53.5413],
+              [9.9924, 53.5503],
+              [10.0069, 53.553],
+            ],
+            stroke: '#2563eb',
+            width: 4,
+          },
+        ],
+      }),
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('image/webp');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    const buf = Buffer.from(await res.arrayBuffer());
+    const meta = await sharp(buf).metadata();
+    expect(meta.format).toBe('webp');
+    expect(meta.width).toBe(800);
+    expect(meta.height).toBe(500);
+
+    // Invalid JSON -> 400
+    const badJsonRes = await fetch(`${baseUrl}/v1/static`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{invalid',
+    });
+    expect(badJsonRes.status).toBe(400);
+
+    // Auto without overlays -> 400
+    const emptyAutoRes = await fetch(`${baseUrl}/v1/static`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ position: 'auto' }),
+    });
+    expect(emptyAutoRes.status).toBe(400);
+
+    // Oversized body (> 1 MB) -> 413
+    const oversizedRes = await fetch(`${baseUrl}/v1/static`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: 'x'.repeat(1_048_600),
+    });
+    expect(oversizedRes.status).toBe(413);
+  });
 });
