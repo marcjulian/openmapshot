@@ -113,15 +113,16 @@ node apps/server/.output/server/index.mjs
 
 ## Docker
 
-Build the Ubuntu 24.04 + Node.js 24 + Xvfb image:
+Run the prebuilt image from GitHub Container Registry:
+
+```bash
+docker run --rm -p 3000:3000 ghcr.io/marcjulian/openmapshot:main
+```
+
+Or build the Ubuntu 24.04 + Node.js 24 + Xvfb image locally:
 
 ```bash
 docker build -t openmapshot .
-```
-
-Run the container:
-
-```bash
 docker run --rm -p 3000:3000 openmapshot
 ```
 

@@ -2,20 +2,42 @@
   "name": "@openmapshot/client",
   "version": "0.1.0",
   "description": "Lightweight TypeScript client for building openmapshot static map image URLs",
+  "keywords": [
+    "maplibre",
+    "maps",
+    "openfreemap",
+    "openmapshot",
+    "polyline",
+    "static-map"
+  ],
+  "homepage": "https://github.com/marcjulian/openmapshot#readme",
+  "bugs": {
+    "url": "https://github.com/marcjulian/openmapshot/issues"
+  },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marcjulian/openmapshot.git",
+    "directory": "packages/client"
+  },
   "files": [
     "dist"
   ],
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./dist/index.mjs",
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepublishOnly": "pnpm build && pnpm typecheck && pnpm test"
   },
   "devDependencies": {
     "tsdown": "0.23.10",
