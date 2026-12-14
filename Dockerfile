@@ -36,6 +36,7 @@ FROM base AS builder
 RUN npm install -g pnpm@12.29.0
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/docs/package.json ./apps/docs/
 COPY apps/server/package.json ./apps/server/
 COPY packages/client/package.json ./packages/client/
 RUN pnpm install --frozen-lockfile --filter @openmapshot/server...

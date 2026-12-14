@@ -1,0 +1,58 @@
+---
+title: Self-Hosting
+description: Deploy openmapshot with Docker or run it locally from source.
+---
+
+## Prebuilt Docker Image
+
+The quickest way to run openmapshot in production is the official Ubuntu 24.04 + Node.js 24 + Mesa/Xvfb container image from GitHub Container Registry:
+
+```bash
+docker run --rm -p 3000:3000 ghcr.io/marcjulian/openmapshot:main
+```
+
+### Production Example (with Security & Rate Limiting)
+
+```bash
+docker run --rm -p 3000:3000 \
+  -e ALLOWED_ORIGINS="example.com,*.example.com" \
+  -e API_KEY="your-backend-secret" \
+  -e RATE_LIMIT_MAX="60" \
+  -e TRUST_PROXY="true" \
+  -e MAX_CONCURRENT_RENDERS="4" \
+  ghcr.io/marcjulian/openmapshot:main
+```
+
+### Build the Image Locally
+
+```bash
+docker build -t openmapshot .
+docker run --rm -p 3000:3000 openmapshot
+```
+
+## Local Development
+
+Requires **Node.js 24+** and **pnpm**.
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Build and run the production Node server locally:
+
+```bash
+pnpm build:server
+node apps/server/.output/server/index.mjs
+```
+
+> On headless Linux servers (without an active display server), wrap the Node command with `xvfb-run`. The repository's `Dockerfile` configures this automatically.
+
+## Verification Scripts
+
+```bash
+pnpm test        # Run Vitest unit + Hamburg render integration tests
+pnpm lint        # Run oxlint
+pnpm fmt:check   # Check formatting with oxfmt
+pnpm typecheck   # Run TypeScript checks across workspaces
+```

@@ -1,0 +1,72 @@
+---
+title: Quick Start
+description: Launch openmapshot with Docker and render your first static map image.
+---
+
+## 1. Run with Docker
+
+Pull and start the prebuilt Ubuntu 24.04 + Node.js 24 + Xvfb image from GitHub Container Registry:
+
+```bash
+docker run --rm -p 3000:3000 ghcr.io/marcjulian/openmapshot:main
+```
+
+Verify the server is healthy:
+
+```bash
+curl -fsS "http://localhost:3000/health"
+# {"status":"ok"}
+```
+
+## 2. Render Your First Map
+
+### Center + Zoom
+
+```bash
+curl -fsS "http://localhost:3000/v1/static/liberty/9.9937,53.5511,13/800x500.png" \
+  -o hamburg-liberty.png
+```
+
+### Retina `@2x` WebP with Bearing & Pitch
+
+```bash
+curl -fsS "http://localhost:3000/v1/static/bright/9.9937,53.5511,13,20,30/400x250@2x.webp" \
+  -o hamburg-bright.webp
+```
+
+### Auto-Fit Markers
+
+```bash
+curl -fsS -G "http://localhost:3000/v1/static/liberty/auto/800x500.png" \
+  --data-urlencode "padding=60" \
+  --data-urlencode "marker=9.9924,53.5503,color:red,size:lg,icon:landmark" \
+  --data-urlencode "marker=9.9841,53.5413,color:2563eb,size:md,label:A" \
+  --data-urlencode "marker=9.9978,53.5446,color:16a34a,icon:coffee" \
+  -o hamburg-markers.png
+```
+
+## 3. Use the TypeScript Client
+
+Install `@openmapshot/client` in your frontend or backend application:
+
+```bash
+pnpm add @openmapshot/client
+```
+
+```ts
+import { MapStyle, createOpenMapShot } from '@openmapshot/client';
+
+const openmapshot = createOpenMapShot({
+  baseUrl: 'http://localhost:3000',
+});
+
+const url = openmapshot.centered([9.9937, 53.5511], 13, {
+  style: MapStyle.LIBERTY,
+  width: 800,
+  height: 500,
+  hiDPI: true,
+  format: 'webp',
+});
+```
+
+Next, explore the [Map Styles](/docs/styles), [REST API Reference](/docs/api/get-static-map), or [Production Security Configuration](/docs/configuration).

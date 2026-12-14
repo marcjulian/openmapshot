@@ -4,10 +4,13 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm --filter @openmapshot/server dev",
+    "dev:docs": "pnpm --filter @openmapshot/docs dev",
     "build": "pnpm -r build",
     "build:server": "pnpm --filter @openmapshot/server build",
     "build:client": "pnpm --filter @openmapshot/client build",
+    "build:docs": "pnpm --filter @openmapshot/docs build",
     "preview": "pnpm --filter @openmapshot/server preview",
+    "preview:docs": "pnpm --filter @openmapshot/docs preview",
     "typecheck": "pnpm -r typecheck",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",

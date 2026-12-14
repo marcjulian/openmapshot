@@ -1,0 +1,27 @@
+---
+title: AI Agents & Markdown
+description: Machine-readable llms.txt manifests, full documentation dumps, and per-page Markdown endpoints.
+---
+
+This documentation site exposes clean, processed Markdown endpoints for coding agents, LLMs, and automated tools.
+
+## Available Endpoints
+
+| Endpoint                           | Description                                                                                                    |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| [`/llms.txt`](/llms.txt)           | Index of every documentation page with direct Markdown links                                                   |
+| [`/llms-full.txt`](/llms-full.txt) | Single concatenated Markdown document containing the entire docs site                                          |
+| `/docs/<slug>.md`                  | Processed Markdown for any individual page (e.g. [`/docs/api/get-static-map.md`](/docs/api/get-static-map.md)) |
+| `/docs.md`                         | Processed Markdown for the docs index page                                                                     |
+
+## Content Negotiation (`Accept: text/markdown`)
+
+When deployed with a server or edge runtime (such as Cloudflare Workers), sending `Accept: text/markdown` to any `/docs/*` route automatically redirects to its `.md` counterpart with `Vary: Accept`:
+
+```bash
+curl -L -H "Accept: text/markdown" https://your-docs-domain.example/docs/api/get-static-map
+```
+
+## In-Page Copy Actions
+
+Every documentation page includes **Copy Markdown** and **Open in AI** controls right below the page title so you can copy clean Markdown or send a page directly to your preferred assistant.

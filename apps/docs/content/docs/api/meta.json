@@ -1,0 +1,4 @@
+{
+  "title": "API Reference",
+  "pages": ["get-static-map", "post-static-map", "markers-and-paths", "health"]
+}

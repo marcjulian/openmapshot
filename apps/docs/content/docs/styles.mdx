@@ -1,0 +1,58 @@
+---
+title: Map Styles
+description: Preview all five built-in OpenFreeMap vector map styles supported by openmapshot.
+---
+
+openmapshot fetches vector style definitions from `${OPENFREEMAP_BASE_URL}/styles/${style}` (defaulting to `https://tiles.openfreemap.org`). All five OpenFreeMap styles are supported out of the box.
+
+Every preview below is rendered for Hamburg (`9.9937,53.5511,13`) at `800x500.png`.
+
+## `liberty`
+
+Rich, balanced OpenStreetMap vector styling suitable for general-purpose maps.
+
+```http
+GET /v1/static/liberty/9.9937,53.5511,13/800x500.png
+```
+
+![Hamburg - liberty](/images/examples/hamburg-liberty.png)
+
+## `bright`
+
+High-contrast daytime street style with crisp road hierarchy and readable labels.
+
+```http
+GET /v1/static/bright/9.9937,53.5511,13/800x500.png
+```
+
+![Hamburg - bright](/images/examples/hamburg-bright.png)
+
+## `positron`
+
+Minimal light basemap designed to keep markers, routes, and overlays visually prominent.
+
+```http
+GET /v1/static/positron/9.9937,53.5511,13/800x500.png
+```
+
+![Hamburg - positron](/images/examples/hamburg-positron.png)
+
+## `dark`
+
+Dark-mode basemap ideal for dark UIs, dashboards, and high-contrast overlays.
+
+```http
+GET /v1/static/dark/9.9937,53.5511,13/800x500.png
+```
+
+![Hamburg - dark](/images/examples/hamburg-dark.png)
+
+## `fiord`
+
+Muted slate-blue basemap tailored for editorial graphics and data visualization.
+
+```http
+GET /v1/static/fiord/9.9937,53.5511,13/800x500.png
+```
+
+![Hamburg - fiord](/images/examples/hamburg-fiord.png)

@@ -1,0 +1,21 @@
+---
+title: GET /health
+description: Liveness and readiness healthcheck endpoint for containers and load balancers.
+---
+
+```http
+GET /health
+```
+
+Returns HTTP `200 OK` with:
+
+```json
+{
+  "status": "ok"
+}
+```
+
+## Notes
+
+- `/health` always remains publicly accessible even when `ALLOWED_ORIGINS` or `API_KEY` are enabled, so Docker `HEALTHCHECK`, Kubernetes probes, and load balancers work without extra credentials.
+- Excluded from IP rate limiting (`RATE_LIMIT_MAX`).
