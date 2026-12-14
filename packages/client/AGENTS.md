@@ -11,7 +11,7 @@ Lightweight, zero-dependency TypeScript client for building `openmapshot` static
 ## API & Parity Conventions
 
 - Export both standalone helpers (`centered`, `bounded`, `automatic`) and the bound client factory (`createOpenMapShot({ baseUrl, ... })`).
-- Keep all constants, defaults, validation limits, and query serialization strictly aligned with `apps/server` and `SPEC.md`:
+- Keep all constants, defaults, validation limits, and query serialization strictly aligned with `apps/server` and `README.md`:
   - Styles (`MapStyle`): `liberty`, `bright`, `positron`, `dark`, `fiord`
   - Formats (`IMAGE_FORMATS`): `png`, `webp`, `jpeg`, `jpg`, `avif`
   - Dimensions: `64..maxDimension` (default `2048`), optional `hiDPI` (`@2x`)

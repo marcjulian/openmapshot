@@ -7,7 +7,6 @@ Monorepo for **openmapshot**, an open-source static map rendering API (Nitro v3 
 - `apps/server` (`@openmapshot/server`) — Nitro v3 Node.js static map API (see `apps/server/AGENTS.md`)
 - `packages/client` (`@openmapshot/client`) — Zero-dependency `tsdown` TypeScript URL builder library (see `packages/client/AGENTS.md`)
 - `examples/` — Rendered Hamburg example PNGs referenced in `README.md`
-- `SPEC.md` — Architecture blueprint and phased roadmap; consult before adding new API or client features
 - `Dockerfile` — Multi-stage Ubuntu 24.04 + Node 24 + Mesa/Xvfb image building `@openmapshot/server`
 
 ## Package Management
@@ -22,7 +21,7 @@ Monorepo for **openmapshot**, an open-source static map rendering API (Nitro v3 
 - Always import Zod as `import * as z from 'zod';`.
 - Formatting: `oxfmt` (`.oxfmtrc.json`, single quotes, `printWidth: 100`).
 - Linting: `oxlint` (`.oxlintrc.json`, `typescript`, `unicorn`, `oxc`, `vitest` plugins — avoid conditional `expect()` in tests).
-- Keep API query/path parameters, defaults, and validation rules in sync between `apps/server`, `packages/client`, and `SPEC.md`.
+- Keep API query/path parameters, defaults, and validation rules in sync between `apps/server`, `packages/client`, and `README.md`.
 
 ## Root Scripts
 
