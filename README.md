@@ -81,14 +81,38 @@ Returns `{ "status": "ok" }`.
 
 ## Environment Variables
 
-| Variable               | Default                         | Description                                                                        |
-| ---------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
-| `OPENFREEMAP_BASE_URL` | `https://tiles.openfreemap.org` | Base URL used to fetch `${OPENFREEMAP_BASE_URL}/styles/${style}`                   |
-| `MAX_DIMENSION`        | `2048`                          | Maximum allowed logical image `width` and `height` (px)                            |
-| `DEFAULT_MARKER_COLOR` | `ef4444`                        | Instance-wide default marker color (6-char hex without `#` or named preset)        |
-| `DEFAULT_PATH_COLOR`   | `2563eb`                        | Instance-wide default path stroke color (6/8-char hex without `#` or named preset) |
-| `HOST`                 | `0.0.0.0`                       | Bind host for the production Node server                                           |
-| `PORT`                 | `3000`                          | Bind port for the production Node server                                           |
+| Variable                 | Default                         | Description                                                                                                                                      |
+| ------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OPENFREEMAP_BASE_URL`   | `https://tiles.openfreemap.org` | Base URL used to fetch `${OPENFREEMAP_BASE_URL}/styles/${style}`                                                                                 |
+| `MAX_DIMENSION`          | `2048`                          | Maximum allowed logical image `width` and `height` (px)                                                                                          |
+| `DEFAULT_MARKER_COLOR`   | `ef4444`                        | Instance-wide default marker color (6-char hex without `#` or named preset)                                                                      |
+| `DEFAULT_PATH_COLOR`     | `2563eb`                        | Instance-wide default path stroke color (6/8-char hex without `#` or named preset)                                                               |
+| `ALLOWED_ORIGINS`        | _(unset — open)_                | Comma-separated allowed `Origin`/`Referer` hostnames or subdomain wildcards (e.g. `kiek.co,*.kiek.co`); rejects missing/unlisted origins (`403`) |
+| `API_KEY`                | _(unset — open)_                | Optional secret checked via `Authorization: Bearer <key>` or `X-API-Key`; bypasses `ALLOWED_ORIGINS` for backend calls (`401` if sole auth)      |
+| `RATE_LIMIT_MAX`         | `0` _(disabled)_                | Maximum `/v1/static` requests per IP within `RATE_LIMIT_WINDOW_MS` (`429` + `Retry-After` when exceeded)                                         |
+| `RATE_LIMIT_WINDOW_MS`   | `60000`                         | Rate-limit window duration in milliseconds (`>= 1000`)                                                                                           |
+| `TRUST_PROXY`            | `false`                         | Set to `true` behind a reverse proxy (Caddy/Nginx/Cloudflare) to read client IPs from `X-Forwarded-For`                                          |
+| `MAX_CONCURRENT_RENDERS` | `4`                             | Maximum concurrent MapLibre GL Native renders (`1..64`); overflows beyond the bounded queue return `503` + `Retry-After`                         |
+| `HOST`                   | `0.0.0.0`                       | Bind host for the production Node server                                                                                                         |
+| `PORT`                   | `3000`                          | Bind port for the production Node server                                                                                                         |
+
+### Production Security & Rate Limiting
+
+To restrict browser `<img>` / `fetch` usage to specific domains (like MapTiler's Allowed HTTP Origins) while allowing backend `POST` calls and capping render load:
+
+```bash
+docker run --rm -p 3000:3000 \
+  -e ALLOWED_ORIGINS="kiek.co,*.kiek.co" \
+  -e API_KEY="your-backend-secret" \
+  -e RATE_LIMIT_MAX="60" \
+  -e TRUST_PROXY="true" \
+  -e MAX_CONCURRENT_RENDERS="4" \
+  ghcr.io/marcjulian/openmapshot:main
+```
+
+- `/health` always remains accessible for container/load-balancer healthchecks.
+- Browser requests from `kiek.co`, `app.kiek.co`, or `map.kiek.co` are validated via `Origin` / `Referer` (ensure your site does not send `Referrer-Policy: no-referrer`).
+- Server-to-server requests pass `Authorization: Bearer your-backend-secret` (or `X-API-Key`) to authenticate without a `Referer` header.
 
 ## Workspace Layout
 

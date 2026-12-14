@@ -12,6 +12,186 @@ import {
 export const MIN_DIMENSION = 64;
 export const DEFAULT_MAX_DIMENSION = 2048;
 export const DEFAULT_OPENFREEMAP_BASE_URL = 'https://tiles.openfreemap.org';
+export const DEFAULT_RATE_LIMIT_MAX = 0;
+export const DEFAULT_RATE_LIMIT_WINDOW_MS = 60_000;
+export const MIN_RATE_LIMIT_WINDOW_MS = 1000;
+export const DEFAULT_MAX_CONCURRENT_RENDERS = 4;
+export const MAX_CONCURRENT_RENDERS_LIMIT = 64;
+
+const HOSTNAME_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/;
+
+function normalizeOriginRule(rawEntry: string): string | null {
+  const trimmed = rawEntry.trim().toLowerCase();
+  if (!trimmed) {
+    return null;
+  }
+
+  // Allow full http(s) origins (e.g. "https://app.kiek.co" or "http://localhost:4200")
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    try {
+      const parsed = new URL(trimmed);
+      const host = parsed.hostname.toLowerCase();
+      return host ? host : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // Wildcard subdomain rule: "*.kiek.co"
+  if (trimmed.startsWith('*.')) {
+    const base = trimmed.slice(2);
+    if (!base.includes('.') || !HOSTNAME_PATTERN.test(base)) {
+      return null;
+    }
+    return `*.${base}`;
+  }
+
+  // Bare hostname (optionally with :port stripped, e.g. "localhost:4200" or "kiek.co")
+  const hostWithoutPort = trimmed.replace(/:\d+$/, '');
+  if (!HOSTNAME_PATTERN.test(hostWithoutPort)) {
+    return null;
+  }
+  return hostWithoutPort;
+}
+
+const allowedOriginsSchema = z
+  .string()
+  .optional()
+  .transform((raw, ctx): string[] => {
+    const trimmed = raw?.trim();
+    if (!trimmed) {
+      return [];
+    }
+
+    const entries = trimmed
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0);
+
+    const rules: string[] = [];
+    for (const entry of entries) {
+      const normalized = normalizeOriginRule(entry);
+      if (!normalized) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `ALLOWED_ORIGINS contains invalid entry "${entry}" (use hostnames like "kiek.co", "*.kiek.co", or "localhost")`,
+        });
+        return z.NEVER;
+      }
+      if (!rules.includes(normalized)) {
+        rules.push(normalized);
+      }
+    }
+
+    return rules;
+  });
+
+const apiKeySchema = z
+  .string()
+  .optional()
+  .transform((raw): string | undefined => {
+    const trimmed = raw?.trim();
+    return trimmed ? trimmed : undefined;
+  });
+
+const rateLimitMaxSchema = z
+  .string()
+  .optional()
+  .transform((raw, ctx): number => {
+    const trimmed = raw?.trim();
+    if (!trimmed) {
+      return DEFAULT_RATE_LIMIT_MAX;
+    }
+    if (!/^\d+$/.test(trimmed)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `RATE_LIMIT_MAX must be a non-negative integer, got "${trimmed}"`,
+      });
+      return z.NEVER;
+    }
+    const parsed = Number(trimmed);
+    if (!Number.isSafeInteger(parsed) || parsed < 0) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `RATE_LIMIT_MAX must be a non-negative integer, got "${trimmed}"`,
+      });
+      return z.NEVER;
+    }
+    return parsed;
+  });
+
+const rateLimitWindowMsSchema = z
+  .string()
+  .optional()
+  .transform((raw, ctx): number => {
+    const trimmed = raw?.trim();
+    if (!trimmed) {
+      return DEFAULT_RATE_LIMIT_WINDOW_MS;
+    }
+    if (!/^\d+$/.test(trimmed)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `RATE_LIMIT_WINDOW_MS must be an integer >= ${MIN_RATE_LIMIT_WINDOW_MS}, got "${trimmed}"`,
+      });
+      return z.NEVER;
+    }
+    const parsed = Number(trimmed);
+    if (!Number.isSafeInteger(parsed) || parsed < MIN_RATE_LIMIT_WINDOW_MS) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `RATE_LIMIT_WINDOW_MS must be an integer >= ${MIN_RATE_LIMIT_WINDOW_MS}, got "${trimmed}"`,
+      });
+      return z.NEVER;
+    }
+    return parsed;
+  });
+
+const trustProxySchema = z
+  .string()
+  .optional()
+  .transform((raw, ctx): boolean => {
+    const trimmed = raw?.trim().toLowerCase();
+    if (!trimmed) {
+      return false;
+    }
+    if (trimmed === 'true') {
+      return true;
+    }
+    if (trimmed === 'false') {
+      return false;
+    }
+    ctx.addIssue({
+      code: 'custom',
+      message: `TRUST_PROXY must be "true" or "false", got "${raw}"`,
+    });
+    return z.NEVER;
+  });
+
+const maxConcurrentRendersSchema = z
+  .string()
+  .optional()
+  .transform((raw, ctx): number => {
+    const trimmed = raw?.trim();
+    if (!trimmed) {
+      return DEFAULT_MAX_CONCURRENT_RENDERS;
+    }
+    if (!/^\d+$/.test(trimmed)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `MAX_CONCURRENT_RENDERS must be an integer between 1 and ${MAX_CONCURRENT_RENDERS_LIMIT}, got "${trimmed}"`,
+      });
+      return z.NEVER;
+    }
+    const parsed = Number(trimmed);
+    if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > MAX_CONCURRENT_RENDERS_LIMIT) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `MAX_CONCURRENT_RENDERS must be an integer between 1 and ${MAX_CONCURRENT_RENDERS_LIMIT}, got "${trimmed}"`,
+      });
+      return z.NEVER;
+    }
+    return parsed;
+  });
 
 const openFreeMapBaseUrlSchema = z
   .string()
@@ -113,6 +293,12 @@ export const envSchema = z.object({
   MAX_DIMENSION: maxDimensionSchema,
   DEFAULT_MARKER_COLOR: defaultMarkerColorSchema,
   DEFAULT_PATH_COLOR: defaultPathColorSchema,
+  ALLOWED_ORIGINS: allowedOriginsSchema,
+  API_KEY: apiKeySchema,
+  RATE_LIMIT_MAX: rateLimitMaxSchema,
+  RATE_LIMIT_WINDOW_MS: rateLimitWindowMsSchema,
+  TRUST_PROXY: trustProxySchema,
+  MAX_CONCURRENT_RENDERS: maxConcurrentRendersSchema,
 });
 
 export type Env = z.infer<typeof envSchema>;

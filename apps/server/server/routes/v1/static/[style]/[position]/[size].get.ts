@@ -1,6 +1,7 @@
 import { defineHandler } from 'nitro';
 import { getValidatedQuery, getValidatedRouterParams } from 'nitro/h3';
 
+import { RenderCapacityError } from '../../../../../utils/concurrency';
 import { renderStaticMap } from '../../../../../utils/renderer';
 import { resolveCamera } from '../../../../../utils/static-request';
 import { getStyleJson } from '../../../../../utils/styles';
@@ -43,6 +44,18 @@ export default defineHandler(async (event) => {
       },
     });
   } catch (error) {
+    if (error instanceof RenderCapacityError) {
+      return Response.json(
+        {
+          error: 'Service Unavailable',
+          message: error.message,
+        },
+        {
+          status: 503,
+          headers: { 'Retry-After': String(error.retryAfterSeconds) },
+        },
+      );
+    }
     console.error('[openmapshot] Render error:', error);
     return Response.json(
       {

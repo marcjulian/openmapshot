@@ -418,3 +418,92 @@ describe('static map API (Hamburg examples)', () => {
     expect(oversizedRes.status).toBe(413);
   });
 });
+
+describe('static map API access control and rate limiting', () => {
+  let serverProcess: ChildProcess;
+  let baseUrl: string;
+
+  beforeAll(async () => {
+    const port = await getAvailablePort();
+    baseUrl = `http://127.0.0.1:${port}`;
+
+    const nitroBin = resolve(SERVER_ROOT, 'node_modules/.bin/nitro');
+    serverProcess = spawn(nitroBin, ['serve', '--host=127.0.0.1', `--port=${port}`], {
+      cwd: SERVER_ROOT,
+      stdio: 'pipe',
+      env: {
+        ...process.env,
+        ALLOWED_ORIGINS: 'kiek.co,*.kiek.co',
+        API_KEY: 'test-secret',
+        RATE_LIMIT_MAX: '4',
+        RATE_LIMIT_WINDOW_MS: '60000',
+      },
+    });
+
+    await waitForHealth(baseUrl);
+  });
+
+  afterAll(async () => {
+    if (!serverProcess || serverProcess.killed) {
+      return;
+    }
+    await new Promise<void>((resolveExit) => {
+      serverProcess.once('exit', () => resolveExit());
+      serverProcess.kill('SIGTERM');
+    });
+  });
+
+  it('keeps /health open, enforces ALLOWED_ORIGINS / API_KEY, handles CORS preflight, and enforces rate limits', async () => {
+    // /health is always accessible and not rate-limited
+    const healthRes = await fetch(`${baseUrl}/health`);
+    expect(healthRes.status).toBe(200);
+
+    // CORS preflight for allowed origin -> 204 (does not consume rate limit)
+    const preflightAllowed = await fetch(`${baseUrl}/v1/static`, {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://app.kiek.co' },
+    });
+    expect(preflightAllowed.status).toBe(204);
+    expect(preflightAllowed.headers.get('access-control-allow-origin')).toBe('https://app.kiek.co');
+
+    // CORS preflight for disallowed origin -> 403
+    const preflightDenied = await fetch(`${baseUrl}/v1/static`, {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://evil.example.com' },
+    });
+    expect(preflightDenied.status).toBe(403);
+
+    // 1/4: Missing Origin/Referer & no API key -> 403
+    const noOriginRes = await fetch(`${baseUrl}/v1/static/unknown/${HAMBURG_POSITION}/800x500.png`);
+    expect(noOriginRes.status).toBe(403);
+    expect(noOriginRes.headers.get('x-ratelimit-limit')).toBe('4');
+
+    // 2/4: Disallowed Referer -> 403
+    const badRefererRes = await fetch(
+      `${baseUrl}/v1/static/unknown/${HAMBURG_POSITION}/800x500.png`,
+      { headers: { Referer: 'https://evil.example.com/map' } },
+    );
+    expect(badRefererRes.status).toBe(403);
+
+    // 3/4: Allowed subdomain Referer passes middleware (hits route validation -> 400 for style "unknown")
+    const allowedRefererRes = await fetch(
+      `${baseUrl}/v1/static/unknown/${HAMBURG_POSITION}/800x500.png`,
+      { headers: { Referer: 'https://map.kiek.co/s/hamburg' } },
+    );
+    expect(allowedRefererRes.status).toBe(400);
+
+    // 4/4: Valid Bearer API_KEY bypasses ALLOWED_ORIGINS (hits route validation -> 400)
+    const apiKeyRes = await fetch(`${baseUrl}/v1/static/unknown/${HAMBURG_POSITION}/800x500.png`, {
+      headers: { Authorization: 'Bearer test-secret' },
+    });
+    expect(apiKeyRes.status).toBe(400);
+
+    // 5/4: Rate limit exceeded -> 429 + Retry-After
+    const rateLimitedRes = await fetch(
+      `${baseUrl}/v1/static/unknown/${HAMBURG_POSITION}/800x500.png`,
+      { headers: { Authorization: 'Bearer test-secret' } },
+    );
+    expect(rateLimitedRes.status).toBe(429);
+    expect(Number(rateLimitedRes.headers.get('retry-after'))).toBeGreaterThan(0);
+  });
+});

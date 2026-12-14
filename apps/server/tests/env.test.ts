@@ -11,6 +11,12 @@ describe('envSchema', () => {
         MAX_DIMENSION: 2048,
         DEFAULT_MARKER_COLOR: '#ef4444',
         DEFAULT_PATH_COLOR: { color: '#2563eb', opacity: 1 },
+        ALLOWED_ORIGINS: [],
+        API_KEY: undefined,
+        RATE_LIMIT_MAX: 0,
+        RATE_LIMIT_WINDOW_MS: 60_000,
+        TRUST_PROXY: false,
+        MAX_CONCURRENT_RENDERS: 4,
       },
     });
 
@@ -20,6 +26,12 @@ describe('envSchema', () => {
         MAX_DIMENSION: '',
         DEFAULT_MARKER_COLOR: '',
         DEFAULT_PATH_COLOR: '',
+        ALLOWED_ORIGINS: '',
+        API_KEY: '   ',
+        RATE_LIMIT_MAX: '',
+        RATE_LIMIT_WINDOW_MS: '',
+        TRUST_PROXY: '',
+        MAX_CONCURRENT_RENDERS: '',
       }),
     ).toEqual({
       success: true,
@@ -28,6 +40,12 @@ describe('envSchema', () => {
         MAX_DIMENSION: 2048,
         DEFAULT_MARKER_COLOR: '#ef4444',
         DEFAULT_PATH_COLOR: { color: '#2563eb', opacity: 1 },
+        ALLOWED_ORIGINS: [],
+        API_KEY: undefined,
+        RATE_LIMIT_MAX: 0,
+        RATE_LIMIT_WINDOW_MS: 60_000,
+        TRUST_PROXY: false,
+        MAX_CONCURRENT_RENDERS: 4,
       },
     });
   });
@@ -39,6 +57,12 @@ describe('envSchema', () => {
         MAX_DIMENSION: '4096',
         DEFAULT_MARKER_COLOR: '2563eb',
         DEFAULT_PATH_COLOR: 'ef4444cc',
+        ALLOWED_ORIGINS: 'kiek.co, *.kiek.co, https://localhost:4200',
+        API_KEY: 'my-secret-key',
+        RATE_LIMIT_MAX: '60',
+        RATE_LIMIT_WINDOW_MS: '30000',
+        TRUST_PROXY: 'true',
+        MAX_CONCURRENT_RENDERS: '8',
       }),
     ).toEqual({
       success: true,
@@ -47,6 +71,12 @@ describe('envSchema', () => {
         MAX_DIMENSION: 4096,
         DEFAULT_MARKER_COLOR: '#2563eb',
         DEFAULT_PATH_COLOR: { color: '#ef4444', opacity: 0.8 },
+        ALLOWED_ORIGINS: ['kiek.co', '*.kiek.co', 'localhost'],
+        API_KEY: 'my-secret-key',
+        RATE_LIMIT_MAX: 60,
+        RATE_LIMIT_WINDOW_MS: 30_000,
+        TRUST_PROXY: true,
+        MAX_CONCURRENT_RENDERS: 8,
       },
     });
 
@@ -62,6 +92,12 @@ describe('envSchema', () => {
         MAX_DIMENSION: 2048,
         DEFAULT_MARKER_COLOR: '#16a34a',
         DEFAULT_PATH_COLOR: { color: '#f97316', opacity: 1 },
+        ALLOWED_ORIGINS: [],
+        API_KEY: undefined,
+        RATE_LIMIT_MAX: 0,
+        RATE_LIMIT_WINDOW_MS: 60_000,
+        TRUST_PROXY: false,
+        MAX_CONCURRENT_RENDERS: 4,
       },
     });
   });
@@ -85,6 +121,17 @@ describe('envSchema', () => {
       success: false,
     });
     expect(envSchema.safeParse({ DEFAULT_PATH_COLOR: 'magenta' })).toMatchObject({
+      success: false,
+    });
+    expect(envSchema.safeParse({ ALLOWED_ORIGINS: '*' })).toMatchObject({ success: false });
+    expect(envSchema.safeParse({ ALLOWED_ORIGINS: '*.localhost' })).toMatchObject({
+      success: false,
+    });
+    expect(envSchema.safeParse({ RATE_LIMIT_MAX: '-1' })).toMatchObject({ success: false });
+    expect(envSchema.safeParse({ RATE_LIMIT_WINDOW_MS: '500' })).toMatchObject({ success: false });
+    expect(envSchema.safeParse({ TRUST_PROXY: 'yes' })).toMatchObject({ success: false });
+    expect(envSchema.safeParse({ MAX_CONCURRENT_RENDERS: '0' })).toMatchObject({ success: false });
+    expect(envSchema.safeParse({ MAX_CONCURRENT_RENDERS: '100' })).toMatchObject({
       success: false,
     });
   });

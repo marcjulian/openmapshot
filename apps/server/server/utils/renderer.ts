@@ -2,6 +2,8 @@ import mbgl from '@maplibre/maplibre-gl-native';
 import sharp from 'sharp';
 
 import { createAttributionOverlay } from './attribution';
+import { createConcurrencyLimiter } from './concurrency';
+import env from './env';
 import { buildMarkersGeoJson, rasterizeMarkerImages } from './markers';
 import { buildPathsFillGeoJson, buildPathsLineGeoJson } from './paths';
 import type { StyleJSON } from './styles';
@@ -42,6 +44,10 @@ export interface RenderedMap {
   contentType: string;
 }
 
+const renderLimiter = createConcurrencyLimiter({
+  maxConcurrent: env.MAX_CONCURRENT_RENDERS,
+});
+
 export async function renderStaticMap({
   style,
   position,
@@ -55,8 +61,93 @@ export async function renderStaticMap({
 
   const markerImages = markers.length > 0 ? await rasterizeMarkerImages(markers, ratio) : [];
 
+  const rawBuffer = await renderLimiter.run(() =>
+    renderMapBuffer({
+      style,
+      lon,
+      lat,
+      zoom,
+      bearing,
+      pitch,
+      width,
+      height,
+      ratio,
+      markers,
+      markerImages,
+      paths,
+    }),
+  );
+
+  const pixelWidth = width * ratio;
+  const pixelHeight = height * ratio;
+
+  let image = sharp(rawBuffer, {
+    raw: {
+      width: pixelWidth,
+      height: pixelHeight,
+      channels: 4,
+      premultiplied: true,
+    },
+  });
+
+  if (attribution !== false) {
+    image = image.composite([
+      createAttributionOverlay(attribution, pixelWidth, pixelHeight, ratio),
+    ]);
+  }
+
+  let encoded: Buffer;
+  switch (format) {
+    case 'png':
+      encoded = await image.png().toBuffer();
+      break;
+    case 'webp':
+      encoded = await image.webp().toBuffer();
+      break;
+    case 'jpeg':
+      encoded = await image.jpeg().toBuffer();
+      break;
+    case 'avif':
+      encoded = await image.avif().toBuffer();
+      break;
+  }
+
+  return {
+    buffer: encoded,
+    contentType: CONTENT_TYPES[format],
+  };
+}
+
+interface RenderMapBufferInput {
+  style: StyleJSON;
+  lon: number;
+  lat: number;
+  zoom: number;
+  bearing: number;
+  pitch: number;
+  width: number;
+  height: number;
+  ratio: 1 | 2;
+  markers: readonly ParsedMarker[];
+  markerImages: Awaited<ReturnType<typeof rasterizeMarkerImages>>;
+  paths: readonly ParsedPath[];
+}
+
+async function renderMapBuffer({
+  style,
+  lon,
+  lat,
+  zoom,
+  bearing,
+  pitch,
+  width,
+  height,
+  ratio,
+  markers,
+  markerImages,
+  paths,
+}: RenderMapBufferInput): Promise<Uint8Array> {
   const map = new mbgl.Map({ ratio });
-  let rawBuffer: Uint8Array;
 
   try {
     const styleCopy = structuredClone(style);
@@ -129,7 +220,7 @@ export async function renderStaticMap({
       });
     }
 
-    rawBuffer = await new Promise<Uint8Array>((resolve, reject) => {
+    return await new Promise<Uint8Array>((resolve, reject) => {
       map.render(
         {
           width,
@@ -155,43 +246,4 @@ export async function renderStaticMap({
   } finally {
     map.release();
   }
-
-  const pixelWidth = width * ratio;
-  const pixelHeight = height * ratio;
-
-  let image = sharp(rawBuffer, {
-    raw: {
-      width: pixelWidth,
-      height: pixelHeight,
-      channels: 4,
-      premultiplied: true,
-    },
-  });
-
-  if (attribution !== false) {
-    image = image.composite([
-      createAttributionOverlay(attribution, pixelWidth, pixelHeight, ratio),
-    ]);
-  }
-
-  let encoded: Buffer;
-  switch (format) {
-    case 'png':
-      encoded = await image.png().toBuffer();
-      break;
-    case 'webp':
-      encoded = await image.webp().toBuffer();
-      break;
-    case 'jpeg':
-      encoded = await image.jpeg().toBuffer();
-      break;
-    case 'avif':
-      encoded = await image.avif().toBuffer();
-      break;
-  }
-
-  return {
-    buffer: encoded,
-    contentType: CONTENT_TYPES[format],
-  };
 }
