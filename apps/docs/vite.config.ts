@@ -10,13 +10,21 @@ export default defineConfig({
     port: 3001,
   },
   plugins: [
-    fumadocsMdx(),
+    fumadocsMdx({
+      globalOptions: {
+        mdxOptions: {
+          remarkImageOptions: {
+            useImport: false,
+          },
+        },
+      },
+    }),
     tailwindcss(),
     tanstackStart({
       prerender: {
         enabled: true,
-        // Skip server-rendered raw text/markdown endpoints during HTML prerender crawling.
-        filter: ({ path }) => !/\.(md|txt)$/.test(path),
+        // Skip server-rendered text/markdown and static JSON endpoints during HTML prerender crawling.
+        filter: ({ path }) => !/\.(md|txt|json)$/.test(path),
       },
     }),
     react(),

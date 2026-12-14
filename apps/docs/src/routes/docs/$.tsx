@@ -1,98 +1,17 @@
-import { createFileRoute, notFound } from '@tanstack/react-router';
-import { createServerFn } from '@tanstack/react-start';
-import {
-  DocsBody,
-  DocsDescription,
-  DocsPage,
-  DocsTitle,
-  MarkdownCopyButton,
-  ViewOptionsPopover,
-} from 'fumadocs-ui/layouts/docs/page';
-import { Suspense, use } from 'react';
+import { createFileRoute } from '@tanstack/react-router';
 
-import { useMDXComponents } from '@/components/mdx';
-import { getPageImageUrl, gitConfig } from '@/lib/shared';
-import { docsClient, source } from '@/lib/source';
+import { DocsPageView, getDocsHead, preloadDocsPage } from '@/lib/docs-page';
 
 export const Route = createFileRoute('/docs/$')({
-  component: Page,
+  component: DocsSplatPage,
   loader: async ({ params }) => {
-    const slugs = params._splat?.split('/') ?? [];
-    const data = await serverLoader({ data: slugs });
-    await docsClient.getPage(data.path)?.preload();
-    return data;
+    const slugs = params._splat?.split('/').filter(Boolean) ?? [];
+    return preloadDocsPage(slugs);
   },
-  head: ({ loaderData }) => ({
-    meta: loaderData
-      ? [
-          { title: `${loaderData.title} — openmapshot` },
-          ...(loaderData.description
-            ? [{ name: 'description', content: loaderData.description }]
-            : []),
-          { property: 'og:image', content: loaderData.imageUrl },
-        ]
-      : [],
-  }),
+  head: ({ loaderData }) => getDocsHead(loaderData),
 });
 
-const serverLoader = createServerFn({
-  method: 'GET',
-})
-  .validator((slugs: string[]) => slugs)
-  .handler(async ({ data: slugs }) => {
-    const page = source.getPage(slugs);
-    if (!page) throw notFound();
-
-    return {
-      path: page.path,
-      title: page.data.title,
-      description: page.data.description,
-      markdownUrl: `${page.url}.md`,
-      imageUrl: getPageImageUrl(page).url,
-    };
-  });
-
-function Content({
-  path,
-  title,
-  description,
-  markdownUrl,
-}: {
-  path: string;
-  title: string;
-  description?: string;
-  markdownUrl: string;
-}) {
-  const page = docsClient.getPage(path);
-  if (!page) throw new Error(`unknown page: ${path}`);
-
-  const { toc } = use(page.load());
-  const MDX = page.body;
-
-  return (
-    <DocsPage toc={toc}>
-      <DocsTitle>{title}</DocsTitle>
-      <DocsDescription>{description}</DocsDescription>
-      <div className="-mt-4 flex flex-row items-center gap-2 border-b pb-6">
-        <MarkdownCopyButton markdownUrl={markdownUrl} />
-        <ViewOptionsPopover
-          markdownUrl={markdownUrl}
-          githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/apps/docs/content/docs/${encodeURI(path)}`}
-        />
-      </div>
-      <DocsBody>
-        <MDX components={useMDXComponents()} />
-      </DocsBody>
-    </DocsPage>
-  );
-}
-
-function Page() {
+function DocsSplatPage() {
   const data = Route.useLoaderData();
-
-  return (
-    <Suspense>
-      <Content {...data} />
-    </Suspense>
-  );
+  return <DocsPageView data={data} />;
 }

@@ -1,0 +1,47 @@
+---
+title: FAQ
+description: Common questions about hosting openmapshot, hardware requirements, tile sources, caching, and security.
+---
+
+## Does openmapshot require a GPU?
+
+No. The official Docker image (`ghcr.io/marcjulian/openmapshot:main`) bundles Mesa software rendering and Xvfb (`xvfb-run`), so MapLibre GL Native renders cleanly on standard CPU-only VPS and container hosts.
+
+## Where do map tiles come from? Can I use my own tile server?
+
+By default, openmapshot fetches style definitions and vector tiles from [OpenFreeMap](https://openfreemap.org/) (`https://tiles.openfreemap.org`).
+
+To point at your own self-hosted OpenFreeMap or compatible vector tile server, set the `OPENFREEMAP_BASE_URL` environment variable:
+
+```bash
+OPENFREEMAP_BASE_URL="https://tiles.example.com"
+```
+
+## How should I cache rendered images in production?
+
+`GET /v1/static` responses automatically include:
+
+```http
+Cache-Control: public, max-age=86400, immutable
+```
+
+Put a reverse proxy or CDN (Cloudflare, Bunny, Fastly, Caddy, or Nginx) in front of openmapshot so repeated static map URLs are served from cache without hitting MapLibre GL Native again.
+
+## How do I prevent other websites from hotlinking my server?
+
+Combine three built-in controls:
+
+1. **`ALLOWED_ORIGINS`** — Restrict browser `<img>` embeds by `Origin` / `Referer` hostname (supports wildcards like `example.com,*.example.com`).
+2. **`API_KEY`** — Authenticate backend server-to-server calls via `Authorization: Bearer <key>` or `X-API-Key: <key>`.
+3. **`RATE_LIMIT_MAX` + `MAX_CONCURRENT_RENDERS`** — Cap per-IP bursts (`429`) and bound concurrent renders (`503`).
+
+See [Configuration & Security](/docs/configuration) for full details.
+
+## When should I use `GET` vs. `POST /v1/static`?
+
+- **Use `GET /v1/static`** for direct `<img>` tags, social preview cards, emails, and CDN-cached URLs. Supports up to **50 markers** and **20 paths**.
+- **Use `POST /v1/static`** for backend rendering or complex overlays. Accepts up to **1 MB JSON**, **500 markers**, and **100 paths**, returning `Cache-Control: no-store`.
+
+## How is OpenStreetMap attribution handled?
+
+openmapshot automatically renders an `OpenFreeMap © OpenStreetMap` badge in the bottom-right corner by default. You can move it with `attribution=bottomleft|topleft|topright` or hide it with `attribution=false` if your page already displays OpenStreetMap attribution separately.
