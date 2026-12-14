@@ -181,33 +181,42 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    typescript:
+      specifier: 7.0.2
+      version: 7.0.2
+    vitest:
+      specifier: 5.1.2
+      version: 5.1.2
+
 importers:
 
   .:
     devDependencies:
       oxfmt:
-        specifier: ^0.82.0
+        specifier: 0.82.0
         version: 0.82.0
       oxlint:
-        specifier: ^1.97.0
+        specifier: 1.97.0
         version: 1.97.0
 
   apps/server:
     dependencies:
       '@maplibre/maplibre-gl-native':
-        specifier: ^6.4.1
+        specifier: 6.4.1
         version: 6.4.1(supports-color@5.5.0)
       lucide-static:
-        specifier: ^1.91.0
+        specifier: 1.91.0
         version: 1.91.0
       nitro:
         specifier: 3.0.261211-rc
         version: 3.0.261211-rc
       sharp:
-        specifier: ^0.35.6
+        specifier: 0.35.6
         version: 0.35.6(@types/node@26.6.12)
       zod:
-        specifier: ^4.6.7
+        specifier: 4.6.7
         version: 4.6.7
     devDependencies:
       '@types/node':
@@ -217,22 +226,22 @@ importers:
         specifier: 1.5.0
         version: 1.5.0
       typescript:
-        specifier: 7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vitest:
-        specifier: ^5.1.2
+        specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12))
 
   packages/client:
     devDependencies:
       tsdown:
-        specifier: ^0.23.1
+        specifier: 0.23.10
         version: 0.23.10(typescript@7.0.2)
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vitest:
-        specifier: ^5.1.2
+        specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12))
 
 packages:

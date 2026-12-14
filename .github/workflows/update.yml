@@ -1,0 +1,57 @@
+name: Update Dependencies
+
+on:
+  schedule:
+    - cron: '0 0 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-dependencies
+  cancel-in-progress: false
+
+jobs:
+  update-dependencies:
+    if: github.event.repository.fork == false
+    runs-on: ubuntu-24.04
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install MapLibre Native runtime and Xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            fonts-dejavu-core \
+            libcurl4 \
+            libegl1 \
+            libgl1 \
+            libgl1-mesa-dri \
+            libglx-mesa0 \
+            libopengl0 \
+            libuv1 \
+            xauth \
+            xvfb
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Update dependencies with pnpm
+        uses: pnpm/update@v0
+        with:
+          verify: |
+            pnpm lint
+            pnpm typecheck
+            pnpm build
+            xvfb-run --auto-servernum --server-args="-screen 0 2048x2048x24 -ac +extension GLX +render -noreset" pnpm test

@@ -1,6 +1,12 @@
+minimumReleaseAge: 1440
+
 packages:
   - 'apps/*'
   - 'packages/*'
+
+catalog:
+  typescript: 7.0.2
+  vitest: 5.1.2
 
 allowBuilds:
   '@maplibre/maplibre-gl-native': true
