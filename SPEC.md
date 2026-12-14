@@ -27,7 +27,7 @@ openmapshot/
 │   └── src/
 │       ├── index.ts              # createOpenMapShot() + centered(), bounded(), automatic()
 │       └── polyline.ts           # Iterative RDP simplifier + Google Polyline encoder (v1.0)
-└── Dockerfile                    # Ubuntu 24.04 + Node 22 + Mesa/Xvfb multi-stage image
+└── Dockerfile                    # Ubuntu 24.04 + Node 24 + Mesa/Xvfb multi-stage image
 ```
 
 ---

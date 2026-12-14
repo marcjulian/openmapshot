@@ -8,7 +8,7 @@ Monorepo for **openmapshot**, an open-source static map rendering API (Nitro v3 
 - `packages/client` (`@openmapshot/client`) — Zero-dependency `tsdown` TypeScript URL builder library (see `packages/client/AGENTS.md`)
 - `examples/` — Rendered Hamburg example PNGs referenced in `README.md`
 - `SPEC.md` — Architecture blueprint and phased roadmap; consult before adding new API or client features
-- `Dockerfile` — Multi-stage Ubuntu 24.04 + Node 22 + Mesa/Xvfb image building `@openmapshot/server`
+- `Dockerfile` — Multi-stage Ubuntu 24.04 + Node 24 + Mesa/Xvfb image building `@openmapshot/server`
 
 ## Package Management
 

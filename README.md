@@ -72,7 +72,7 @@ Returns `{ "status": "ok" }`.
 
 ## Local Development
 
-Requires Node.js 22+ and pnpm.
+Requires Node.js 24+ and pnpm.
 
 ```bash
 pnpm install
@@ -100,7 +100,7 @@ node apps/server/.output/server/index.mjs
 
 ## Docker
 
-Build the Ubuntu 24.04 + Node.js 22 + Xvfb image:
+Build the Ubuntu 24.04 + Node.js 24 + Xvfb image:
 
 ```bash
 docker build -t openmapshot .
