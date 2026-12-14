@@ -1,8 +1,34 @@
-This is a [Nitro](https://nitro.build) v3 server project (built on H3 v2). Nitro v3 differs a lot from v2 and your knowledge is likely outdated: read https://nitro.build/llms.txt (index of Markdown docs), especially `docs/utils.md` (imports) and `docs/migration.md` (v2 differences).
+# openmapshot
 
-- `server/` is the server directory (`serverDir`); create subdirectories as needed: `api/` (routes under `/api`), `routes/`, `middleware/`, `plugins/` and `assets/` (server assets). File paths map to URLs: `server/api/users/[id].get.ts` is `GET /api/users/:id`.
-- `public/` (project root) holds static files.
-- No auto-imports: import `defineHandler`, `HTTPError`, ... from `"nitro"`, H3 utilities (`getQuery`, `readBody`, ...) from `"nitro/h3"`, and your own helpers (e.g. `server/utils/`) with relative imports.
-- Handlers receive an H3 v2 event (`event.req` is a web `Request`, `event.url` a `URL`) and return JSON, a string or a `Response`.
-- Scripts: `dev`, `build` (bundles into `.output/`; run with `node .output/server/index.mjs`), `preview`.
-- Testing: `npx nitro fetch /api/hello` sends one request to the server sources (or to the running dev server) and prints the response, no build needed (curl-like options: `-X`, `-H`, `--json`, `-i`). `npx nitro serve` starts the server from the sources.
+Monorepo for **openmapshot**, an open-source static map rendering API (Nitro v3 + MapLibre GL Native + OpenFreeMap) and zero-dependency TypeScript URL builder client.
+
+## Workspace Layout
+
+- `apps/server` (`@openmapshot/server`) — Nitro v3 Node.js static map API (see `apps/server/AGENTS.md`)
+- `packages/client` (`@openmapshot/client`) — Zero-dependency `tsdown` TypeScript URL builder library (see `packages/client/AGENTS.md`)
+- `examples/` — Rendered Hamburg example PNGs referenced in `README.md`
+- `SPEC.md` — Architecture blueprint and phased roadmap; consult before adding new API or client features
+- `Dockerfile` — Multi-stage Ubuntu 24.04 + Node 22 + Mesa/Xvfb image building `@openmapshot/server`
+
+## Package Management
+
+- Uses `pnpm` workspaces (`apps/*`, `packages/*`) configured in `pnpm-workspace.yaml`.
+- Put dependencies shared across workspaces (e.g. `typescript`, `vitest`) in `pnpm-workspace.yaml`'s `catalog:` and reference them with `"catalog:"`.
+- Native build scripts (`@maplibre/maplibre-gl-native`, `sharp`) are explicitly approved via `allowBuilds` in `pnpm-workspace.yaml`.
+- If a new workspace package is added, also copy its `package.json` in `Dockerfile` before `pnpm install --frozen-lockfile --filter @openmapshot/server...`.
+
+## Code Style & Tooling
+
+- Always import Zod as `import * as z from 'zod';`.
+- Formatting: `oxfmt` (`.oxfmtrc.json`, single quotes, `printWidth: 100`).
+- Linting: `oxlint` (`.oxlintrc.json`, `typescript`, `unicorn`, `oxc`, `vitest` plugins — avoid conditional `expect()` in tests).
+- Keep API query/path parameters, defaults, and validation rules in sync between `apps/server`, `packages/client`, and `SPEC.md`.
+
+## Root Scripts
+
+- `pnpm dev` — Start `@openmapshot/server` dev server
+- `pnpm build` — Build all workspaces (`build:server`, `build:client` also available)
+- `pnpm test` — Run Vitest suites across all workspaces
+- `pnpm typecheck` — Run `tsc --noEmit` across all workspaces
+- `pnpm lint` / `pnpm lint:fix` — Run `oxlint`
+- `pnpm fmt` / `pnpm fmt:check` — Run `oxfmt`
