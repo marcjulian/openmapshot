@@ -215,13 +215,28 @@ describe('automatic', () => {
     ).toThrow(RangeError);
   });
 
-  it('serializes repeatable markers with color, size, label, and icon options', () => {
+  it('serializes repeatable markers with color, fg, size, shape, label, and icon options', () => {
     const url = automatic({
       baseUrl: 'https://maps.example.com',
       markers: [
         { position: [9.9937, 53.5511] },
         { position: [9.9841, 53.5413], color: '2563eb', size: 'lg', label: 'A' },
-        { position: [10.0067, 53.5529], color: 'green', icon: 'coffee' },
+        { position: [10.0067, 53.5529], color: 'green', icon: 'coffee', shape: 'pin' },
+        {
+          position: [9.9978, 53.5446],
+          color: 'white',
+          fg: '2563eb',
+          shape: 'circle',
+          icon: 'coffee',
+        },
+        {
+          position: [9.9699, 53.5459],
+          color: 'e11d48',
+          size: 'lg',
+          shape: 'none',
+          anchor: 'bottom',
+          icon: 'heart',
+        },
       ],
     });
 
@@ -231,14 +246,40 @@ describe('automatic', () => {
       '9.9937,53.5511',
       '9.9841,53.5413,color:2563eb,size:lg,label:A',
       '10.0067,53.5529,color:green,icon:coffee',
+      '9.9978,53.5446,color:white,fg:2563eb,shape:circle,icon:coffee',
+      '9.9699,53.5459,color:e11d48,size:lg,shape:none,anchor:bottom,icon:heart',
     ]);
   });
 
-  it('validates marker colors, icons, labels, latlng, and max marker cap', () => {
+  it('validates marker colors, fg, shapes, icons, labels, latlng, and max marker cap', () => {
     const base = { baseUrl: 'https://maps.example.com' };
 
     expect(() =>
       automatic({ ...base, markers: [{ position: [9.99, 53.55], color: '#ef4444' }] }),
+    ).toThrow(RangeError);
+    expect(() =>
+      automatic({ ...base, markers: [{ position: [9.99, 53.55], fg: '#ffffff' }] }),
+    ).toThrow(RangeError);
+    expect(() =>
+      automatic({
+        ...base,
+        markers: [{ position: [9.99, 53.55], shape: 'square' as 'pin' }],
+      }),
+    ).toThrow(RangeError);
+    expect(() =>
+      automatic({ ...base, markers: [{ position: [9.99, 53.55], shape: 'none' }] }),
+    ).toThrow(RangeError);
+    expect(() =>
+      automatic({
+        ...base,
+        markers: [{ position: [9.99, 53.55], shape: 'none', size: 'dot', icon: 'coffee' }],
+      }),
+    ).toThrow(RangeError);
+    expect(() =>
+      automatic({
+        ...base,
+        markers: [{ position: [9.99, 53.55], anchor: 'top' as 'bottom' }],
+      }),
     ).toThrow(RangeError);
     expect(() =>
       automatic({ ...base, markers: [{ position: [9.99, 53.55], label: 'A', icon: 'coffee' }] }),

@@ -1,7 +1,7 @@
 import iconNodesData from 'lucide-static/icon-nodes.json' with { type: 'json' };
 import sharp from 'sharp';
 
-import type { MarkerSize, ParsedMarker } from './validation';
+import type { MarkerAnchor, MarkerSize, ParsedMarker } from './validation';
 
 type LucideNode = [tag: string, attrs: Record<string, string>];
 
@@ -19,6 +19,20 @@ const PIN_DIMENSIONS: Record<
   lg: { width: 34, height: 44 },
 };
 
+// Circular badge dimensions (square canvas)
+const CIRCLE_DIMENSIONS: Record<Exclude<MarkerSize, 'xs' | 'dot'>, number> = {
+  sm: 22,
+  md: 28,
+  lg: 36,
+};
+
+// Bare icon/label dimensions (square canvas, 24x24 icon + 2px margin each side)
+const BARE_DIMENSIONS: Record<Exclude<MarkerSize, 'xs' | 'dot'>, number> = {
+  sm: 20,
+  md: 26,
+  lg: 34,
+};
+
 // 12px circle + subtle 2px shadow/padding margin -> 14px canvas
 const DOT_DIMENSION = 14;
 const MAX_RASTER_CACHE_SIZE = 512;
@@ -29,7 +43,6 @@ export interface RasterizedMarkerImage {
   width: number;
   height: number;
   pixelRatio: 1 | 2;
-  anchor: 'bottom' | 'center';
 }
 
 const rasterCache = new Map<string, RasterizedMarkerImage>();
@@ -40,6 +53,13 @@ export function isValidLucideIcon(name: string): boolean {
 
 export function isDotMarker(size: MarkerSize): boolean {
   return size === 'xs' || size === 'dot';
+}
+
+export function getMarkerAnchor(marker: ParsedMarker): MarkerAnchor {
+  if (marker.anchor) {
+    return marker.anchor;
+  }
+  return !isDotMarker(marker.size) && marker.shape === 'pin' ? 'bottom' : 'center';
 }
 
 function escapeXml(value: string): string {
@@ -78,8 +98,10 @@ function renderLucideInnerSvg(iconName: string): string {
 
 export function getMarkerImageId(marker: ParsedMarker, ratio: 1 | 2): string {
   const dot = isDotMarker(marker.size);
-  const kind = dot ? 'dot' : marker.size;
+  const shapeKey = dot ? 'dot' : marker.shape;
+  const sizeKey = dot ? 'dot' : marker.size;
   const colorKey = marker.color.replace(/^#/, '').toLowerCase();
+  const fgKey = !dot && marker.fg ? `-fg-${marker.fg.replace(/^#/, '').toLowerCase()}` : '';
   const contentKey = dot
     ? 'dot'
     : marker.icon
@@ -87,7 +109,7 @@ export function getMarkerImageId(marker: ParsedMarker, ratio: 1 | 2): string {
       : marker.label
         ? `l-${marker.label}`
         : 'plain';
-  return `oms-m-${kind}-${colorKey}-${contentKey}-r${ratio}`;
+  return `oms-m-${shapeKey}-${sizeKey}-${colorKey}${fgKey}-${contentKey}-r${ratio}`;
 }
 
 export function buildMarkerSvg(marker: ParsedMarker, ratio: 1 | 2): string {
@@ -101,10 +123,61 @@ export function buildMarkerSvg(marker: ParsedMarker, ratio: 1 | 2): string {
     ].join('');
   }
 
-  const dims = PIN_DIMENSIONS[marker.size as Exclude<MarkerSize, 'xs' | 'dot'>];
+  const sizeKey = marker.size as Exclude<MarkerSize, 'xs' | 'dot'>;
+
+  if (marker.shape === 'none') {
+    const px = BARE_DIMENSIONS[sizeKey] * ratio;
+    const ink = marker.fg ?? marker.color;
+
+    if (marker.icon) {
+      const paths = renderLucideInnerSvg(marker.icon);
+      return [
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 28 28">`,
+        `<g transform="translate(2, 2.8)" fill="none" stroke="#000000" stroke-opacity="0.22" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${paths}</g>`,
+        `<g transform="translate(2, 2)" fill="none" stroke="${ink}" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">${paths}</g>`,
+        `</svg>`,
+      ].join('');
+    }
+
+    const label = marker.label ?? '';
+    const escaped = escapeXml(label);
+    const fontSize = label.length === 1 ? 16 : 13;
+    const textY = label.length === 1 ? 19.5 : 18.8;
+    const halo = getContrastingColor(ink);
+    return [
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 28 28">`,
+      `<text x="14" y="${textY}" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="${fontSize}" font-weight="700" stroke="${halo}" stroke-opacity="0.85" stroke-width="3" stroke-linejoin="round" fill="none">${escaped}</text>`,
+      `<text x="14" y="${textY}" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="${fontSize}" font-weight="700" fill="${ink}">${escaped}</text>`,
+      `</svg>`,
+    ].join('');
+  }
+
+  const fg = marker.fg ?? getContrastingColor(marker.color);
+
+  if (marker.shape === 'circle') {
+    const px = CIRCLE_DIMENSIONS[sizeKey] * ratio;
+    let inner = '';
+    if (marker.icon) {
+      const paths = renderLucideInnerSvg(marker.icon);
+      inner = `<g transform="translate(9.84, 9.84) scale(0.68)" fill="none" stroke="${fg}" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">${paths}</g>`;
+    } else if (marker.label) {
+      const fontSize = marker.label.length === 1 ? 13.5 : 11;
+      const textY = marker.label.length === 1 ? 22.8 : 22;
+      inner = `<text x="18" y="${textY}" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="${fontSize}" font-weight="700" fill="${fg}">${escapeXml(marker.label)}</text>`;
+    }
+
+    return [
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 36 36">`,
+      `<circle cx="18" cy="19" r="14.8" fill="#000000" fill-opacity="0.22"/>`,
+      `<circle cx="18" cy="18" r="14.5" fill="${marker.color}" stroke="#ffffff" stroke-width="2"/>`,
+      inner,
+      `</svg>`,
+    ].join('');
+  }
+
+  const dims = PIN_DIMENSIONS[sizeKey];
   const pxWidth = dims.width * ratio;
   const pxHeight = dims.height * ratio;
-  const fg = getContrastingColor(marker.color);
 
   let inner: string;
   if (marker.icon) {
@@ -152,7 +225,6 @@ async function getOrRasterizeMarker(
     width: info.width,
     height: info.height,
     pixelRatio: ratio,
-    anchor: isDotMarker(marker.size) ? 'center' : 'bottom',
   };
 
   if (rasterCache.size >= MAX_RASTER_CACHE_SIZE) {
@@ -195,7 +267,7 @@ export function buildMarkersGeoJson(markers: readonly ParsedMarker[], ratio: 1 |
       },
       properties: {
         icon: getMarkerImageId(marker, ratio),
-        anchor: isDotMarker(marker.size) ? 'center' : 'bottom',
+        anchor: getMarkerAnchor(marker),
       },
     })),
   };

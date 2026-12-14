@@ -25,6 +25,14 @@ export const MARKER_SIZES = ['xs', 'dot', 'sm', 'md', 'lg'] as const;
 
 export type MarkerSize = (typeof MARKER_SIZES)[number];
 
+export const MARKER_SHAPES = ['pin', 'circle', 'none'] as const;
+
+export type MarkerShape = (typeof MARKER_SHAPES)[number];
+
+export const MARKER_ANCHORS = ['bottom', 'center'] as const;
+
+export type MarkerAnchor = (typeof MARKER_ANCHORS)[number];
+
 export const MARKER_NAMED_COLORS = [
   'red',
   'blue',
@@ -51,10 +59,16 @@ export type PaddingOption =
 export interface MarkerOption {
   /** Marker coordinates ([lon, lat], or [lat, lon] when latlng is true) */
   position: Position;
-  /** 6-char hex without '#' (e.g. '2563eb') or named color preset */
+  /** Primary color: 6-char hex without '#' (e.g. '2563eb') or named color preset (pin/circle fill, or icon/label color when shape is 'none') */
   color?: string;
-  /** Pin size ('sm' | 'md' | 'lg') or dot ('xs' | 'dot') */
+  /** Optional foreground color for inner icon/label (6-char hex without '#' or named color preset; overrides auto-contrast) */
+  fg?: string;
+  /** Marker size ('sm' | 'md' | 'lg') or dot ('xs' | 'dot') */
   size?: MarkerSize;
+  /** Marker shell shape: 'pin' (default teardrop), 'circle' (circular badge), or 'none' (bare icon/label) */
+  shape?: MarkerShape;
+  /** Optional anchor point ('bottom' | 'center'). Defaults to 'bottom' for pins and 'center' for circles, bare markers, and dots */
+  anchor?: MarkerAnchor;
   /** Optional 1-2 alphanumeric characters (mutually exclusive with icon) */
   label?: string;
   /** Optional kebab-case Lucide icon name (mutually exclusive with label) */
@@ -155,6 +169,8 @@ const ALLOWED_STYLES = new Set<string>(Object.values(MapStyle));
 const ALLOWED_FORMATS = new Set<string>(IMAGE_FORMATS);
 const ALLOWED_ATTRIBUTION = new Set<string>(ATTRIBUTION_POSITIONS);
 const ALLOWED_MARKER_SIZES = new Set<string>(MARKER_SIZES);
+const ALLOWED_MARKER_SHAPES = new Set<string>(MARKER_SHAPES);
+const ALLOWED_MARKER_ANCHORS = new Set<string>(MARKER_ANCHORS);
 const ALLOWED_NAMED_COLORS = new Set<string>(MARKER_NAMED_COLORS);
 
 const HEX6_COLOR_PATTERN = /^[0-9a-f]{6}$/i;
@@ -292,19 +308,53 @@ function serializeMarkers(markers: readonly MarkerOption[] | undefined, latlng: 
       throw new RangeError(`markers[${idx}] cannot specify both "label" and "icon"`);
     }
 
+    if (marker.size !== undefined && !ALLOWED_MARKER_SIZES.has(marker.size)) {
+      throw new RangeError(
+        `markers[${idx}].size must be one of: ${MARKER_SIZES.join(', ')}, got "${String(marker.size)}"`,
+      );
+    }
+
+    if (marker.shape !== undefined && !ALLOWED_MARKER_SHAPES.has(marker.shape)) {
+      throw new RangeError(
+        `markers[${idx}].shape must be one of: ${MARKER_SHAPES.join(', ')}, got "${String(marker.shape)}"`,
+      );
+    }
+
+    if (marker.anchor !== undefined && !ALLOWED_MARKER_ANCHORS.has(marker.anchor)) {
+      throw new RangeError(
+        `markers[${idx}].anchor must be one of: ${MARKER_ANCHORS.join(', ')}, got "${String(marker.anchor)}"`,
+      );
+    }
+
+    if (marker.shape === 'none') {
+      if (marker.size === 'xs' || marker.size === 'dot') {
+        throw new RangeError(`markers[${idx}] with shape "none" cannot use size "xs" or "dot"`);
+      }
+      if (marker.label === undefined && marker.icon === undefined) {
+        throw new RangeError(`markers[${idx}] with shape "none" requires either "icon" or "label"`);
+      }
+    }
+
     const parts: string[] = [`${first}`, `${second}`];
 
     if (marker.color !== undefined) {
       parts.push(`color:${normalizeMarkerColor(`markers[${idx}].color`, marker.color)}`);
     }
 
+    if (marker.fg !== undefined) {
+      parts.push(`fg:${normalizeMarkerColor(`markers[${idx}].fg`, marker.fg)}`);
+    }
+
     if (marker.size !== undefined) {
-      if (!ALLOWED_MARKER_SIZES.has(marker.size)) {
-        throw new RangeError(
-          `markers[${idx}].size must be one of: ${MARKER_SIZES.join(', ')}, got "${String(marker.size)}"`,
-        );
-      }
       parts.push(`size:${marker.size}`);
+    }
+
+    if (marker.shape !== undefined && marker.shape !== 'pin') {
+      parts.push(`shape:${marker.shape}`);
+    }
+
+    if (marker.anchor !== undefined) {
+      parts.push(`anchor:${marker.anchor}`);
     }
 
     if (marker.label !== undefined) {

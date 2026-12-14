@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { getMarkerAnchor } from '../server/utils/markers';
 import {
   ALLOWED_STYLES,
   ATTRIBUTION_POSITIONS,
@@ -290,8 +291,8 @@ describe('staticMapQuerySchema', () => {
         padding: { top: 40, right: 40, bottom: 40, left: 40 },
         markerColor: '#2563eb',
         markers: [
-          { lon: 9.9937, lat: 53.5511, color: '#2563eb', size: 'md' },
-          { lon: 9.9841, lat: 53.5413, color: '#f97316', size: 'md', label: 'A' },
+          { lon: 9.9937, lat: 53.5511, color: '#2563eb', size: 'md', shape: 'pin' },
+          { lon: 9.9841, lat: 53.5413, color: '#f97316', size: 'md', shape: 'pin', label: 'A' },
         ],
         paths: [],
       },
@@ -310,8 +311,8 @@ describe('staticMapQuerySchema', () => {
         padding: { top: 40, right: 40, bottom: 40, left: 40 },
         markerColor: '#16a34a',
         markers: [
-          { lon: 9.9937, lat: 53.5511, color: '#16a34a', size: 'md' },
-          { lon: 9.9841, lat: 53.5413, color: '#9333ea', size: 'md' },
+          { lon: 9.9937, lat: 53.5511, color: '#16a34a', size: 'md', shape: 'pin' },
+          { lon: 9.9841, lat: 53.5413, color: '#9333ea', size: 'md', shape: 'pin' },
         ],
         paths: [],
       },
@@ -330,7 +331,7 @@ describe('staticMapQuerySchema', () => {
         attribution: 'bottomright',
         padding: { top: 40, right: 40, bottom: 40, left: 40 },
         markerColor: '#ef4444',
-        markers: [{ lon: 10.367, lat: 53.437, color: '#ef4444', size: 'md' }],
+        markers: [{ lon: 10.367, lat: 53.437, color: '#ef4444', size: 'md', shape: 'pin' }],
         paths: [],
       },
     });
@@ -351,9 +352,9 @@ describe('staticMapQuerySchema', () => {
         padding: { top: 40, right: 40, bottom: 40, left: 40 },
         markerColor: '#ef4444',
         markers: [
-          { lon: 10.367, lat: 53.437, color: '#2563eb', size: 'lg', label: 'A' },
-          { lon: 9.9937, lat: 53.5511, color: '#16a34a', size: 'md', icon: 'coffee' },
-          { lon: 9.9841, lat: 53.5413, color: '#f97316', size: 'dot' },
+          { lon: 10.367, lat: 53.437, color: '#2563eb', size: 'lg', shape: 'pin', label: 'A' },
+          { lon: 9.9937, lat: 53.5511, color: '#16a34a', size: 'md', shape: 'pin', icon: 'coffee' },
+          { lon: 9.9841, lat: 53.5413, color: '#f97316', size: 'dot', shape: 'pin' },
         ],
         paths: [],
       },
@@ -374,7 +375,74 @@ describe('staticMapQuerySchema', () => {
         padding: { top: 40, right: 40, bottom: 40, left: 40 },
         markerColor: '#ef4444',
         markers: [
-          { lon: 9.9937, lat: 53.5511, color: '#2563eb', size: 'md', icon: 'shopping-bag' },
+          {
+            lon: 9.9937,
+            lat: 53.5511,
+            color: '#2563eb',
+            size: 'md',
+            shape: 'pin',
+            icon: 'shopping-bag',
+          },
+        ],
+        paths: [],
+      },
+    });
+  });
+
+  it('parses marker shape (pin, circle, none) and fg foreground color overrides', () => {
+    expect(
+      staticMapQuerySchema.safeParse({
+        marker: [
+          '9.9924,53.5503,color:111827,fg:facc15,size:lg,icon:landmark',
+          '9.9978,53.5446,shape:circle,color:white,fg:2563eb,icon:coffee',
+          '9.9841,53.5413,shape:none,color:e11d48,size:lg,icon:heart,anchor:bottom',
+          '9.9699,53.5459,shape:none,label:HH,color:green,anchor:center',
+        ],
+      }),
+    ).toEqual({
+      success: true,
+      data: {
+        latlng: false,
+        attribution: 'bottomright',
+        padding: { top: 40, right: 40, bottom: 40, left: 40 },
+        markerColor: '#ef4444',
+        markers: [
+          {
+            lon: 9.9924,
+            lat: 53.5503,
+            color: '#111827',
+            fg: '#facc15',
+            size: 'lg',
+            shape: 'pin',
+            icon: 'landmark',
+          },
+          {
+            lon: 9.9978,
+            lat: 53.5446,
+            color: '#ffffff',
+            fg: '#2563eb',
+            size: 'md',
+            shape: 'circle',
+            icon: 'coffee',
+          },
+          {
+            lon: 9.9841,
+            lat: 53.5413,
+            color: '#e11d48',
+            size: 'lg',
+            shape: 'none',
+            anchor: 'bottom',
+            icon: 'heart',
+          },
+          {
+            lon: 9.9699,
+            lat: 53.5459,
+            color: '#16a34a',
+            size: 'md',
+            shape: 'none',
+            anchor: 'center',
+            label: 'HH',
+          },
         ],
         paths: [],
       },
@@ -410,6 +478,23 @@ describe('staticMapQuerySchema', () => {
     expect(staticMapQuerySchema.safeParse({ marker: '9.99,53.55,size:xl' })).toMatchObject({
       success: false,
     });
+    expect(staticMapQuerySchema.safeParse({ marker: '9.99,53.55,shape:square' })).toMatchObject({
+      success: false,
+    });
+    expect(staticMapQuerySchema.safeParse({ marker: '9.99,53.55,shape:none' })).toMatchObject({
+      success: false,
+    });
+    expect(
+      staticMapQuerySchema.safeParse({ marker: '9.99,53.55,shape:none,size:dot,icon:coffee' }),
+    ).toMatchObject({
+      success: false,
+    });
+    expect(staticMapQuerySchema.safeParse({ marker: '9.99,53.55,fg:#ffffff' })).toMatchObject({
+      success: false,
+    });
+    expect(staticMapQuerySchema.safeParse({ marker: '9.99,53.55,anchor:top' })).toMatchObject({
+      success: false,
+    });
     expect(
       staticMapQuerySchema.safeParse({
         marker: Array.from({ length: 51 }, () => '9.99,53.55'),
@@ -427,5 +512,50 @@ describe('staticMapQuerySchema', () => {
     expect(staticMapQuerySchema.safeParse({ padding: '10,abc,30,40' })).toMatchObject({
       success: false,
     });
+  });
+});
+
+describe('getMarkerAnchor', () => {
+  it('derives defaults by shape/dot and respects explicit anchor overrides', () => {
+    expect(
+      getMarkerAnchor({ lon: 9.99, lat: 53.55, color: '#ef4444', size: 'md', shape: 'pin' }),
+    ).toBe('bottom');
+    expect(
+      getMarkerAnchor({ lon: 9.99, lat: 53.55, color: '#ef4444', size: 'dot', shape: 'pin' }),
+    ).toBe('center');
+    expect(
+      getMarkerAnchor({ lon: 9.99, lat: 53.55, color: '#ef4444', size: 'md', shape: 'circle' }),
+    ).toBe('center');
+    expect(
+      getMarkerAnchor({
+        lon: 9.99,
+        lat: 53.55,
+        color: '#ef4444',
+        size: 'md',
+        shape: 'none',
+        icon: 'map-pin',
+      }),
+    ).toBe('center');
+    expect(
+      getMarkerAnchor({
+        lon: 9.99,
+        lat: 53.55,
+        color: '#ef4444',
+        size: 'md',
+        shape: 'none',
+        icon: 'map-pin',
+        anchor: 'bottom',
+      }),
+    ).toBe('bottom');
+    expect(
+      getMarkerAnchor({
+        lon: 9.99,
+        lat: 53.55,
+        color: '#ef4444',
+        size: 'md',
+        shape: 'pin',
+        anchor: 'center',
+      }),
+    ).toBe('center');
   });
 });

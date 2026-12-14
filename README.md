@@ -20,6 +20,7 @@ Minimal, open-source static map rendering API built with [Nitro.js](https://nitr
 | 5 markers (colors, `lg`/`md`/`dot`, label, Lucide icons, `auto`)   | ![Hamburg - 5 markers](examples/hamburg-markers-five.png)                                |
 | 5 default markers (bare coordinates, default `#ef4444` `md` pin)   | ![Hamburg - 5 default markers](examples/hamburg-markers-default.png)                     |
 | 5 markers with `marker_color=2563eb` and 1 `color:orange` override | ![Hamburg - 5 markers custom default color](examples/hamburg-markers-custom-default.png) |
+| Marker shapes (`pin`, `circle`, bare `none`) & custom `fg` colors  | ![Hamburg - marker shapes and fg](examples/hamburg-markers-shapes.png)                   |
 | Repeatable paths (route + filled polygon) with start/end markers   | ![Hamburg - route and polygon paths](examples/hamburg-path-route.png)                    |
 
 ## API
@@ -38,14 +39,14 @@ GET /v1/static/:style/:position/:size
 
 Query parameters:
 
-| Parameter      | Values                                                                                               | Default       | Description                                                                                                                                                                         |
-| -------------- | ---------------------------------------------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `latlng`       | `true` \| `false`                                                                                    | `false`       | Interpret `position` coordinates as `lat,lon` instead of `lon,lat`                                                                                                                  |
-| `attribution`  | `bottomright` \| `bottomleft` \| `topleft` \| `topright` \| `false`                                  | `bottomright` | Corner for the `OpenFreeMap © OpenStreetMap` attribution badge, or `false` to disable                                                                                               |
-| `padding`      | `{all}` or `{top},{right},{bottom},{left}` (px, `>= 0`)                                              | `40`          | Padding applied when fitting `bbox` or `auto` viewports                                                                                                                             |
-| `marker_color` | 6-char hex without `#` or named color (`red`, `blue`, `green`, `orange`, `purple`, `black`, `white`) | `ef4444`      | Default color for markers without `color:...` (overridden per marker; configurable via `DEFAULT_MARKER_COLOR`)                                                                      |
-| `marker`       | Repeatable: `{lon},{lat}[,color:...,size:...,label:...\|icon:...]`                                   | `[]`          | Up to 50 markers: 6-char hex or named color (`red`, `blue`, `green`, `orange`, `purple`, `black`, `white`), size (`xs`/`dot`, `sm`, `md`, `lg`), 1–2 char `label`, or Lucide `icon` |
-| `path`         | Repeatable: `[stroke:...,width:...,fill:...]lon1,lat1\|lon2,lat2\|...` or `...\|enc:<polyline>`      | `[]`          | Up to 20 paths/polygons: 6/8-char hex or named `stroke`/`fill`, `width` (`1..20`), raw coords or Google Encoded Polyline (`enc:`)                                                   |
+| Parameter      | Values                                                                                               | Default       | Description                                                                                                                                                                                                  |
+| -------------- | ---------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `latlng`       | `true` \| `false`                                                                                    | `false`       | Interpret `position` coordinates as `lat,lon` instead of `lon,lat`                                                                                                                                           |
+| `attribution`  | `bottomright` \| `bottomleft` \| `topleft` \| `topright` \| `false`                                  | `bottomright` | Corner for the `OpenFreeMap © OpenStreetMap` attribution badge, or `false` to disable                                                                                                                        |
+| `padding`      | `{all}` or `{top},{right},{bottom},{left}` (px, `>= 0`)                                              | `40`          | Padding applied when fitting `bbox` or `auto` viewports                                                                                                                                                      |
+| `marker_color` | 6-char hex without `#` or named color (`red`, `blue`, `green`, `orange`, `purple`, `black`, `white`) | `ef4444`      | Default color for markers without `color:...` (overridden per marker; configurable via `DEFAULT_MARKER_COLOR`)                                                                                               |
+| `marker`       | Repeatable: `{lon},{lat}[,color:...,fg:...,size:...,shape:...,anchor:...,label:...\|icon:...]`       | `[]`          | Up to 50 markers: 6-char hex or named `color` and optional `fg`, `size` (`xs`/`dot`, `sm`, `md`, `lg`), `shape` (`pin`, `circle`, `none`), `anchor` (`bottom`, `center`), 1–2 char `label`, or Lucide `icon` |
+| `path`         | Repeatable: `[stroke:...,width:...,fill:...]lon1,lat1\|lon2,lat2\|...` or `...\|enc:<polyline>`      | `[]`          | Up to 20 paths/polygons: 6/8-char hex or named `stroke`/`fill`, `width` (`1..20`), raw coords or Google Encoded Polyline (`enc:`)                                                                            |
 
 Responses include `Content-Type` (`image/png`, `image/webp`, `image/jpeg`, or `image/avif`) and `Cache-Control: public, max-age=86400, immutable`.
 
@@ -131,6 +132,14 @@ curl -fsS -G "http://localhost:3000/v1/static/liberty/auto/800x500.png" \
   --data-urlencode "marker=9.9841,53.5413,color:2563eb,size:md,label:A" \
   --data-urlencode "marker=9.9978,53.5446,color:16a34a,icon:coffee" \
   -o hamburg-markers.png
+
+# Auto-fit markers with shapes (pin, circle, bare none) and custom fg colors
+curl -fsS -G "http://localhost:3000/v1/static/liberty/auto/800x500.png" \
+  --data-urlencode "padding=65" \
+  --data-urlencode "marker=9.9924,53.5503,shape:pin,color:111827,fg:facc15,size:lg,icon:landmark" \
+  --data-urlencode "marker=9.9978,53.5446,shape:circle,color:white,fg:92400e,size:lg,icon:coffee" \
+  --data-urlencode "marker=9.9841,53.5413,shape:none,color:e11d48,size:lg,icon:heart" \
+  -o hamburg-markers-shapes.png
 
 # Auto-fit route path + filled polygon + start/end markers
 curl -fsS -G "http://localhost:3000/v1/static/liberty/auto/800x500.png" \

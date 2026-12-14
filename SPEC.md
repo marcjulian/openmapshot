@@ -90,22 +90,27 @@ Examples:
 - `?marker=9.9937,53.5511`
 - `?marker=9.9937,53.5511,color:2563eb,label:A,size:lg`
 - `?marker=9.9937,53.5511,color:16a34a,icon:coffee`
+- `?marker=9.9937,53.5511,shape:circle,color:white,fg:2563eb,icon:coffee`
+- `?marker=9.9937,53.5511,shape:none,color:e11d48,size:lg,icon:heart`
 - `?marker=9.9937,53.5511,color:orange,size:dot`
 
 **Options:**
 
-- `color`: 6-char hex without `#` (default `ef4444`) or named preset (`red`, `blue`, `green`, `orange`, `purple`, `black`, `white`).
-- `size`: `xs` / `dot` (12px circle dot), `sm` (24px pin), `md` (32px pin, default), `lg` (44px pin).
+- `color`: 6-char hex without `#` (default `ef4444`) or named preset (`red`, `blue`, `green`, `orange`, `purple`, `black`, `white`). Sets the pin/circle fill color, or the bare icon/label color when `shape:none`.
+- `fg`: Optional 6-char hex without `#` or named preset for the inner icon/label color (overrides automatic white/dark contrast inside `pin` and `circle` shapes).
+- `shape`: `pin` (teardrop pin anchored at bottom-center, default), `circle` (circular badge anchored at center), or `none` (bare icon/label with no shell, anchored at center; requires `icon` or `label` and cannot be combined with `size:xs`/`dot`).
+- `anchor`: Optional `bottom` or `center` override (defaults to `bottom` for `shape:pin` and `center` for `shape:circle`, `shape:none`, and `size:xs`/`dot`).
+- `size`: `xs` / `dot` (12px circle dot), `sm` (24px pin / 22px circle / 20px bare), `md` (32px pin / 28px circle / 26px bare, default), `lg` (44px pin / 36px circle / 34px bare).
 - `label`: 1–2 alphanumeric characters (XML-escaped; mutually exclusive with `icon`).
 - `icon`: Bundled Lucide icon name from `lucide-static` (validated via `/^[a-z0-9-]+$/`; mutually exclusive with `label`).
 - Cap: max `50` markers per request.
 
 **Rendering Strategy (Native MapLibre Layers):**
 
-1. Generate the teardrop pin (or circle dot) SVG in memory, optionally embedding the 1–2 char label or inner `<path>` elements from `lucide-static`, scaled by `ratio` (`1` or `2`).
+1. Generate the teardrop pin, circle badge, bare icon/label, or circle dot SVG in memory, optionally embedding the 1–2 char label or inner `<path>` elements from `lucide-static`, scaled by `ratio` (`1` or `2`).
 2. Rasterize SVG to a raw RGBA buffer via `sharp(svg).ensureAlpha().raw().toBuffer({ resolveWithObject: true })`.
-3. Deduplicate identical `(color, size, label, icon)` variants per render and register via `map.addImage(id, raw, { width, height, pixelRatio: ratio })`.
-4. Add a single GeoJSON `Point` FeatureCollection source and a MapLibre `symbol` layer (`icon-image: ['get', 'imageId']`, `icon-anchor: 'bottom'` for pins / `'center'` for dots, `icon-allow-overlap: true`, `icon-ignore-placement: true`).
+3. Deduplicate identical `(shape, color, fg, size, label, icon)` variants per render and register via `map.addImage(id, raw, { width, height, pixelRatio: ratio })`.
+4. Add a single GeoJSON `Point` FeatureCollection source and a MapLibre `symbol` layer (`icon-image: ['get', 'imageId']`, `icon-anchor: 'bottom'` for pins / `'center'` for dots, circles, and bare markers, `icon-allow-overlap: true`, `icon-ignore-placement: true`).
 5. Result: `bearing`, `pitch`, `@2x`, and `before_layer` work natively in WebGL/Metal.
 
 ### Paths (`?path=...`, repeatable)

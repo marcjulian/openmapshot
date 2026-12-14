@@ -33,11 +33,22 @@ export const MARKER_SIZES = ['xs', 'dot', 'sm', 'md', 'lg'] as const;
 
 export type MarkerSize = (typeof MARKER_SIZES)[number];
 
+export const MARKER_SHAPES = ['pin', 'circle', 'none'] as const;
+
+export type MarkerShape = (typeof MARKER_SHAPES)[number];
+
+export const MARKER_ANCHORS = ['bottom', 'center'] as const;
+
+export type MarkerAnchor = (typeof MARKER_ANCHORS)[number];
+
 export interface ParsedMarker {
   lon: number;
   lat: number;
   color: string;
+  fg?: string;
   size: MarkerSize;
+  shape: MarkerShape;
+  anchor?: MarkerAnchor;
   label?: string;
   icon?: string;
 }
@@ -93,6 +104,7 @@ export interface StaticMapQuery {
 export const DEFAULT_PADDING = 40;
 export const DEFAULT_MARKER_COLOR = DEFAULT_MARKER_COLOR_HEX;
 export const DEFAULT_MARKER_SIZE: MarkerSize = 'md';
+export const DEFAULT_MARKER_SHAPE: MarkerShape = 'pin';
 export const MAX_MARKERS = 50;
 export const MAX_PATHS = 20;
 export const DEFAULT_PATH_WIDTH = 3;
@@ -105,6 +117,8 @@ const SIZE_PATTERN = /^(\d+)x(\d+)(@2x)?\.([a-z]+)$/i;
 const LABEL_PATTERN = /^[a-zA-Z0-9]{1,2}$/;
 
 const MARKER_SIZE_SET = new Set<string>(MARKER_SIZES);
+const MARKER_SHAPE_SET = new Set<string>(MARKER_SHAPES);
+const MARKER_ANCHOR_SET = new Set<string>(MARKER_ANCHORS);
 
 const styleSchema = z.enum(ALLOWED_STYLES, {
   error: `style must be one of: ${ALLOWED_STYLES.join(', ')}`,
@@ -261,7 +275,10 @@ function parseMarkerString(
   }
 
   let color = fallbackColor;
+  let fg: string | undefined;
   let size: MarkerSize = DEFAULT_MARKER_SIZE;
+  let shape: MarkerShape = DEFAULT_MARKER_SHAPE;
+  let anchor: MarkerAnchor | undefined;
   let label: string | undefined;
   let icon: string | undefined;
 
@@ -294,6 +311,19 @@ function parseMarkerString(
         color = normalized;
         break;
       }
+      case 'fg': {
+        const normalized = normalizeColor(value);
+        if (!normalized) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...pathPrefix, 'fg'],
+            message: `invalid marker fg "${value}" (use 6-char hex without # or one of: ${Object.keys(NAMED_COLORS).join(', ')})`,
+          });
+          return null;
+        }
+        fg = normalized;
+        break;
+      }
       case 'size': {
         const lower = value.toLowerCase();
         if (!MARKER_SIZE_SET.has(lower)) {
@@ -305,6 +335,32 @@ function parseMarkerString(
           return null;
         }
         size = lower as MarkerSize;
+        break;
+      }
+      case 'shape': {
+        const lower = value.toLowerCase();
+        if (!MARKER_SHAPE_SET.has(lower)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...pathPrefix, 'shape'],
+            message: `marker shape must be one of: ${MARKER_SHAPES.join(', ')}`,
+          });
+          return null;
+        }
+        shape = lower as MarkerShape;
+        break;
+      }
+      case 'anchor': {
+        const lower = value.toLowerCase();
+        if (!MARKER_ANCHOR_SET.has(lower)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...pathPrefix, 'anchor'],
+            message: `marker anchor must be one of: ${MARKER_ANCHORS.join(', ')}`,
+          });
+          return null;
+        }
+        anchor = lower as MarkerAnchor;
         break;
       }
       case 'label': {
@@ -336,7 +392,7 @@ function parseMarkerString(
         ctx.addIssue({
           code: 'custom',
           path: pathPrefix,
-          message: `unknown marker option "${key}" (allowed: color, size, label, icon)`,
+          message: `unknown marker option "${key}" (allowed: color, fg, size, shape, anchor, label, icon)`,
         });
         return null;
       }
@@ -353,11 +409,33 @@ function parseMarkerString(
   }
 
   const isDot = size === 'xs' || size === 'dot';
+  if (shape === 'none') {
+    if (isDot) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [...pathPrefix, 'shape'],
+        message: 'marker with shape "none" cannot use size "xs" or "dot"',
+      });
+      return null;
+    }
+    if (!label && !icon) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [...pathPrefix, 'shape'],
+        message: 'marker with shape "none" requires either "icon" or "label"',
+      });
+      return null;
+    }
+  }
+
   return {
     lon,
     lat,
     color,
+    ...(!isDot && fg ? { fg } : {}),
     size,
+    shape,
+    ...(anchor ? { anchor } : {}),
     ...(!isDot && label ? { label } : {}),
     ...(!isDot && icon ? { icon } : {}),
   };

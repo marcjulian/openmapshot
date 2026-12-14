@@ -265,6 +265,42 @@ describe('static map API (Hamburg examples)', () => {
     expect(customDefaultMeta.width).toBe(800);
     expect(customDefaultMeta.height).toBe(500);
     await writeFile(resolve(EXAMPLES_DIR, 'hamburg-markers-custom-default.png'), customDefaultBuf);
+
+    // Marker shapes (pin, circle, none) and custom fg colors
+    const shapesParams = new URLSearchParams();
+    shapesParams.set('padding', '65');
+    // Dark pin with custom yellow fg landmark icon (Rathaus)
+    shapesParams.append(
+      'marker',
+      '9.9924,53.5503,shape:pin,color:111827,fg:facc15,size:lg,icon:landmark',
+    );
+    // White circle badge with brown fg coffee icon (Speicherstadt)
+    shapesParams.append(
+      'marker',
+      '9.9978,53.5446,shape:circle,color:white,fg:92400e,size:lg,icon:coffee',
+    );
+    // Green circle badge with auto-contrasted train icon (Hauptbahnhof)
+    shapesParams.append(
+      'marker',
+      '10.0069,53.5530,shape:circle,color:16a34a,size:md,icon:train-front',
+    );
+    // Bare rose heart icon without pin shell (Elbphilharmonie)
+    shapesParams.append('marker', '9.9841,53.5413,shape:none,color:e11d48,size:lg,icon:heart');
+    // Bare blue ship icon without pin shell (Landungsbrücken)
+    shapesParams.append('marker', '9.9699,53.5459,shape:none,color:2563eb,size:lg,icon:ship');
+    // Bare sky-blue sailboat icon on the Binnenalster
+    shapesParams.append('marker', '9.9935,53.5558,shape:none,color:0284c7,size:md,icon:sailboat');
+
+    const shapesRes = await fetch(
+      `${baseUrl}/v1/static/liberty/auto/800x500.png?${shapesParams.toString()}`,
+    );
+    expect(shapesRes.status).toBe(200);
+    expect(shapesRes.headers.get('content-type')).toBe('image/png');
+    const shapesBuf = Buffer.from(await shapesRes.arrayBuffer());
+    const shapesMeta = await sharp(shapesBuf).metadata();
+    expect(shapesMeta.width).toBe(800);
+    expect(shapesMeta.height).toBe(500);
+    await writeFile(resolve(EXAMPLES_DIR, 'hamburg-markers-shapes.png'), shapesBuf);
   });
 
   it('renders Hamburg with repeatable paths (route + filled polygon) and markers and saves example PNG', async () => {
