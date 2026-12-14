@@ -1,6 +1,26 @@
-# @openmapshot/client
+<p align="center">
+  <a href="https://github.com/marcjulian/openmapshot">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/marcjulian/openmapshot/main/assets/logo-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/marcjulian/openmapshot/main/assets/logo-light.svg" />
+      <img alt="openmapshot logo" src="https://raw.githubusercontent.com/marcjulian/openmapshot/main/assets/logo-light.svg" width="84" height="84" />
+    </picture>
+  </a>
+</p>
 
-Zero-dependency TypeScript client for building `openmapshot` static map image URLs.
+<h1 align="center">@openmapshot/client</h1>
+
+<p align="center">
+  Zero-dependency TypeScript URL builder for <a href="https://github.com/marcjulian/openmapshot">openmapshot</a> static map images.
+</p>
+
+## Installation
+
+```bash
+npm install @openmapshot/client
+```
+
+> Requires a running [openmapshot](https://github.com/marcjulian/openmapshot) server instance (self-host via Docker: `ghcr.io/marcjulian/openmapshot`).
 
 ## Usage
 
@@ -39,7 +59,14 @@ const autoUrl = openmapshot.automatic({
   padding: 60,
   markers: [
     { position: [9.9699, 53.5459], color: 'green', label: 'S' },
-    { position: [10.0069, 53.553], color: 'red', label: 'E' },
+    {
+      position: [9.9841, 53.5413],
+      shape: 'none',
+      color: 'e11d48',
+      icon: 'heart',
+      anchor: 'bottom',
+    },
+    { position: [10.0069, 53.553], shape: 'circle', color: 'white', fg: '2563eb', icon: 'coffee' },
   ],
   paths: [
     {
@@ -74,13 +101,14 @@ const bboxUrl = bounded([9.85, 53.48, 10.12, 53.62], {
 
 const autoUrl = automatic({
   baseUrl: 'https://maps.example.com',
+  markers: [{ position: [9.9937, 53.5511], icon: 'landmark' }],
 });
 ```
 
-## Scripts
+## Documentation
 
-```bash
-pnpm build
-pnpm test
-pnpm typecheck
-```
+Full API reference, server setup, and rendered examples are available in the [openmapshot repository](https://github.com/marcjulian/openmapshot).
+
+## License
+
+[MIT](https://github.com/marcjulian/openmapshot/blob/main/LICENSE.md)
