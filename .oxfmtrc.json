@@ -8,6 +8,7 @@
   "trailingComma": "all",
   "sortImports": true,
   "sortPackageJson": true,
+  "sortTailwindcss": true,
   "ignorePatterns": [
     ".output/**",
     ".nitro/**",

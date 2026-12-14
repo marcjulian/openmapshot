@@ -171,21 +171,21 @@ const url = openmapshot.automatic({
   };
 
   return (
-    <div className="not-prose my-6 rounded-xl border border-fd-border bg-fd-card p-5 space-y-5">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div className="not-prose border-fd-border bg-fd-card my-6 space-y-5 rounded-xl border p-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-fd-foreground">Base URL</span>
+          <span className="text-fd-foreground font-medium">Base URL</span>
           <input
             type="text"
             value={baseUrl}
             onChange={(e) => setBaseUrl(e.target.value)}
-            className="rounded-lg border border-fd-border bg-fd-background px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-fd-ring"
+            className="border-fd-border bg-fd-background focus:ring-fd-ring rounded-lg border px-3 py-2 font-mono text-sm focus:ring-2 focus:outline-none"
           />
         </label>
 
         <div className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-fd-foreground">Viewport Mode</span>
-          <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-fd-border bg-fd-background p-1">
+          <span className="text-fd-foreground font-medium">Viewport Mode</span>
+          <div className="border-fd-border bg-fd-background grid grid-cols-3 gap-1.5 rounded-lg border p-1">
             {(['centered', 'bounded', 'automatic'] as const).map((item) => (
               <button
                 key={item}
@@ -204,13 +204,13 @@ const url = openmapshot.automatic({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {STYLES.map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => setStyle(s)}
-            className={`rounded-lg border px-3 py-2 text-xs font-mono transition-colors ${
+            className={`rounded-lg border px-3 py-2 font-mono text-xs transition-colors ${
               style === s
                 ? 'border-fd-primary bg-fd-primary/10 text-fd-foreground font-semibold'
                 : 'border-fd-border bg-fd-background text-fd-muted-foreground hover:text-fd-foreground'
@@ -229,7 +229,7 @@ const url = openmapshot.automatic({
               type="text"
               value={lon}
               onChange={(e) => setLon(e.target.value)}
-              className="rounded-lg border border-fd-border bg-fd-background px-2.5 py-1.5 font-mono text-sm"
+              className="border-fd-border bg-fd-background rounded-lg border px-2.5 py-1.5 font-mono text-sm"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs">
@@ -238,7 +238,7 @@ const url = openmapshot.automatic({
               type="text"
               value={lat}
               onChange={(e) => setLat(e.target.value)}
-              className="rounded-lg border border-fd-border bg-fd-background px-2.5 py-1.5 font-mono text-sm"
+              className="border-fd-border bg-fd-background rounded-lg border px-2.5 py-1.5 font-mono text-sm"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs">
@@ -250,13 +250,13 @@ const url = openmapshot.automatic({
               step={0.5}
               value={zoom}
               onChange={(e) => setZoom(e.target.value)}
-              className="rounded-lg border border-fd-border bg-fd-background px-2.5 py-1.5 font-mono text-sm"
+              className="border-fd-border bg-fd-background rounded-lg border px-2.5 py-1.5 font-mono text-sm"
             />
           </label>
         </div>
       )}
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
         <label className="flex flex-col gap-1 text-xs">
           <span className="text-fd-muted-foreground">Width (px)</span>
           <input
@@ -265,7 +265,7 @@ const url = openmapshot.automatic({
             max={2048}
             value={width}
             onChange={(e) => setWidth(e.target.value)}
-            className="rounded-lg border border-fd-border bg-fd-background px-2.5 py-1.5 font-mono text-sm"
+            className="border-fd-border bg-fd-background rounded-lg border px-2.5 py-1.5 font-mono text-sm"
           />
         </label>
         <label className="flex flex-col gap-1 text-xs">
@@ -276,7 +276,7 @@ const url = openmapshot.automatic({
             max={2048}
             value={height}
             onChange={(e) => setHeight(e.target.value)}
-            className="rounded-lg border border-fd-border bg-fd-background px-2.5 py-1.5 font-mono text-sm"
+            className="border-fd-border bg-fd-background rounded-lg border px-2.5 py-1.5 font-mono text-sm"
           />
         </label>
         <label className="flex flex-col gap-1 text-xs">
@@ -284,7 +284,7 @@ const url = openmapshot.automatic({
           <select
             value={format}
             onChange={(e) => setFormat(e.target.value as ImageFormat)}
-            className="rounded-lg border border-fd-border bg-fd-background px-2.5 py-1.5 font-mono text-sm"
+            className="border-fd-border bg-fd-background rounded-lg border px-2.5 py-1.5 font-mono text-sm"
           >
             {FORMATS.map((f) => (
               <option key={f} value={f}>
@@ -293,19 +293,19 @@ const url = openmapshot.automatic({
             ))}
           </select>
         </label>
-        <label className="inline-flex items-center gap-2 py-2 text-sm cursor-pointer">
+        <label className="inline-flex cursor-pointer items-center gap-2 py-2 text-sm">
           <input
             type="checkbox"
             checked={hiDPI}
             onChange={(e) => setHiDPI(e.target.checked)}
-            className="rounded border-fd-border"
+            className="border-fd-border rounded"
           />
           <span>Retina (@2x)</span>
         </label>
       </div>
 
       <div className="flex flex-wrap gap-4 text-sm">
-        <label className="inline-flex items-center gap-2 cursor-pointer">
+        <label className="inline-flex cursor-pointer items-center gap-2">
           <input
             type="checkbox"
             checked={includeMarkers || mode === 'automatic'}
@@ -314,7 +314,7 @@ const url = openmapshot.automatic({
           />
           <span>Include 3 Hamburg markers</span>
         </label>
-        <label className="inline-flex items-center gap-2 cursor-pointer">
+        <label className="inline-flex cursor-pointer items-center gap-2">
           <input
             type="checkbox"
             checked={includeRoute}
@@ -332,13 +332,13 @@ const url = openmapshot.automatic({
         <div className="space-y-4">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wide text-fd-muted-foreground">
+              <span className="text-fd-muted-foreground text-xs font-medium tracking-wide uppercase">
                 Generated Static Map URL
               </span>
               <button
                 type="button"
                 onClick={() => copy(url, 'url')}
-                className="inline-flex items-center gap-1.5 rounded-md border border-fd-border px-2.5 py-1 text-xs font-medium hover:bg-fd-accent transition-colors"
+                className="border-fd-border hover:bg-fd-accent inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
               >
                 {copiedKey === 'url' ? (
                   <>
@@ -351,20 +351,20 @@ const url = openmapshot.automatic({
                 )}
               </button>
             </div>
-            <pre className="overflow-x-auto rounded-lg border border-fd-border bg-fd-background p-3 text-xs font-mono leading-relaxed break-all whitespace-pre-wrap">
+            <pre className="border-fd-border bg-fd-background overflow-x-auto rounded-lg border p-3 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">
               {url}
             </pre>
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wide text-fd-muted-foreground">
+              <span className="text-fd-muted-foreground text-xs font-medium tracking-wide uppercase">
                 @openmapshot/client TypeScript
               </span>
               <button
                 type="button"
                 onClick={() => copy(tsCode, 'ts')}
-                className="inline-flex items-center gap-1.5 rounded-md border border-fd-border px-2.5 py-1 text-xs font-medium hover:bg-fd-accent transition-colors"
+                className="border-fd-border hover:bg-fd-accent inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
               >
                 {copiedKey === 'ts' ? (
                   <>
@@ -377,7 +377,7 @@ const url = openmapshot.automatic({
                 )}
               </button>
             </div>
-            <pre className="overflow-x-auto rounded-lg border border-fd-border bg-fd-background p-3 text-xs font-mono leading-relaxed">
+            <pre className="border-fd-border bg-fd-background overflow-x-auto rounded-lg border p-3 font-mono text-xs leading-relaxed">
               {tsCode}
             </pre>
           </div>

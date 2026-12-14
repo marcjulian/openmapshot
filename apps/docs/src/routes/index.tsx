@@ -126,19 +126,19 @@ function Home() {
 
   return (
     <HomeLayout {...baseOptions()}>
-      <main className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16 space-y-20">
+      <main className="mx-auto w-full max-w-6xl space-y-20 px-4 py-12 sm:px-6 sm:py-16">
         {/* Hero */}
-        <section className="flex flex-col items-center text-center space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-fd-border bg-fd-card px-3.5 py-1 text-xs font-medium text-fd-muted-foreground">
+        <section className="flex flex-col items-center space-y-6 text-center">
+          <div className="border-fd-border bg-fd-card text-fd-muted-foreground inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-medium">
             <span className="size-2 rounded-full bg-sky-500" />
             Self-hosted static maps powered by OpenFreeMap &amp; MapLibre GL Native
           </div>
 
-          <h1 className="max-w-3xl text-4xl sm:text-5xl font-bold tracking-tight text-fd-foreground leading-tight">
+          <h1 className="text-fd-foreground max-w-3xl text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
             Fast, self-hosted static map images.
           </h1>
 
-          <p className="max-w-2xl text-base sm:text-lg text-fd-muted-foreground leading-relaxed">
+          <p className="text-fd-muted-foreground max-w-2xl text-base leading-relaxed sm:text-lg">
             Render crisp PNG, WebP, JPEG, and AVIF static maps with markers, Lucide icons, routes,
             and polygons via a single HTTP request or zero-dependency TypeScript client.
           </p>
@@ -147,7 +147,7 @@ function Home() {
             <Link
               to="/docs/$"
               params={{ _splat: '' }}
-              className="inline-flex items-center gap-2 rounded-lg bg-fd-primary px-5 py-2.5 text-sm font-medium text-fd-primary-foreground hover:opacity-90 transition-opacity"
+              className="bg-fd-primary text-fd-primary-foreground inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium transition-opacity hover:opacity-90"
             >
               Get Started
               <ArrowRight className="size-4" />
@@ -155,29 +155,29 @@ function Home() {
             <Link
               to="/docs/$"
               params={{ _splat: 'playground' }}
-              className="inline-flex items-center gap-2 rounded-lg border border-fd-border bg-fd-card px-5 py-2.5 text-sm font-medium text-fd-foreground hover:bg-fd-accent transition-colors"
+              className="border-fd-border bg-fd-card text-fd-foreground hover:bg-fd-accent inline-flex items-center gap-2 rounded-lg border px-5 py-2.5 text-sm font-medium transition-colors"
             >
               URL Playground
             </Link>
             <a
               href="/llms.txt"
-              className="inline-flex items-center gap-2 rounded-lg border border-fd-border px-4 py-2.5 text-sm font-mono text-fd-muted-foreground hover:text-fd-foreground hover:bg-fd-accent transition-colors"
+              className="border-fd-border text-fd-muted-foreground hover:text-fd-foreground hover:bg-fd-accent inline-flex items-center gap-2 rounded-lg border px-4 py-2.5 font-mono text-sm transition-colors"
             >
               /llms.txt
             </a>
           </div>
 
           <div className="w-full max-w-2xl pt-2">
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-fd-border bg-fd-card px-4 py-2.5 text-left font-mono text-xs sm:text-sm">
-              <span className="truncate text-fd-foreground">
-                <span className="select-none text-fd-muted-foreground mr-2">$</span>
+            <div className="border-fd-border bg-fd-card flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-left font-mono text-xs sm:text-sm">
+              <span className="text-fd-foreground truncate">
+                <span className="text-fd-muted-foreground mr-2 select-none">$</span>
                 {DOCKER_CMD}
               </span>
               <button
                 type="button"
                 onClick={copyDocker}
                 aria-label="Copy Docker command"
-                className="shrink-0 rounded-md border border-fd-border p-1.5 text-fd-muted-foreground hover:text-fd-foreground hover:bg-fd-accent transition-colors"
+                className="border-fd-border text-fd-muted-foreground hover:text-fd-foreground hover:bg-fd-accent shrink-0 rounded-md border p-1.5 transition-colors"
               >
                 {copiedDocker ? (
                   <Check className="size-4 text-emerald-500" />
@@ -191,21 +191,21 @@ function Home() {
 
         {/* Interactive Style Showcase */}
         <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <h2 className="text-2xl font-semibold tracking-tight">Five OpenFreeMap Styles</h2>
-              <p className="text-sm text-fd-muted-foreground mt-1">
+              <p className="text-fd-muted-foreground mt-1 text-sm">
                 Switch styles below to preview real Hamburg renders (`9.9937,53.5511,13`,
                 `800x500.png`).
               </p>
             </div>
-            <div className="flex flex-wrap gap-1.5 rounded-xl border border-fd-border bg-fd-card p-1">
+            <div className="border-fd-border bg-fd-card flex flex-wrap gap-1.5 rounded-xl border p-1">
               {MAP_STYLES.map((style) => (
                 <button
                   key={style.id}
                   type="button"
                   onClick={() => setActiveStyle(style)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-mono transition-colors ${
+                  className={`rounded-lg px-3 py-1.5 font-mono text-xs transition-colors ${
                     activeStyle.id === style.id
                       ? 'bg-fd-primary text-fd-primary-foreground font-semibold'
                       : 'text-fd-muted-foreground hover:text-fd-foreground'
@@ -217,8 +217,8 @@ function Home() {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-fd-border bg-fd-card">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-fd-border px-4 py-2.5 text-xs font-mono text-fd-muted-foreground">
+          <div className="border-fd-border bg-fd-card overflow-hidden rounded-2xl border">
+            <div className="border-fd-border text-fd-muted-foreground flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5 font-mono text-xs">
               <span className="truncate">
                 GET /v1/static/
                 <span className="text-fd-foreground font-semibold">{activeStyle.id}</span>
@@ -226,7 +226,7 @@ function Home() {
               </span>
               <span className="text-fd-muted-foreground">{activeStyle.description}</span>
             </div>
-            <div className="aspect-[8/5] w-full bg-fd-muted/30">
+            <div className="bg-fd-muted/30 aspect-[8/5] w-full">
               <img
                 src={activeStyle.image}
                 alt={`Hamburg rendered with ${activeStyle.label} style`}
@@ -240,28 +240,28 @@ function Home() {
 
         {/* Feature Grid */}
         <section className="space-y-6">
-          <div className="text-center max-w-2xl mx-auto">
-            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               Everything you need for static maps
             </h2>
-            <p className="text-sm sm:text-base text-fd-muted-foreground mt-2">
+            <p className="text-fd-muted-foreground mt-2 text-sm sm:text-base">
               No per-request tile billing, no proprietary SDK lock-in — deploy in a single
               container.
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((feature) => {
               const Icon = feature.icon;
               return (
                 <div
                   key={feature.title}
-                  className="rounded-xl border border-fd-border bg-fd-card p-5 space-y-2.5"
+                  className="border-fd-border bg-fd-card space-y-2.5 rounded-xl border p-5"
                 >
-                  <div className="inline-flex size-9 items-center justify-center rounded-lg border border-fd-border bg-fd-background text-sky-500">
+                  <div className="border-fd-border bg-fd-background inline-flex size-9 items-center justify-center rounded-lg border text-sky-500">
                     <Icon className="size-4" />
                   </div>
-                  <h3 className="font-semibold text-fd-foreground">{feature.title}</h3>
-                  <p className="text-sm text-fd-muted-foreground leading-relaxed">
+                  <h3 className="text-fd-foreground font-semibold">{feature.title}</h3>
+                  <p className="text-fd-muted-foreground text-sm leading-relaxed">
                     {feature.description}
                   </p>
                 </div>
@@ -272,43 +272,43 @@ function Home() {
 
         {/* Rendered Overlay Examples */}
         <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
             <div>
               <h2 className="text-2xl font-semibold tracking-tight">Markers, Icons &amp; Paths</h2>
-              <p className="text-sm text-fd-muted-foreground mt-1">
+              <p className="text-fd-muted-foreground mt-1 text-sm">
                 Auto-fit viewports frame every overlay cleanly with configurable padding.
               </p>
             </div>
             <Link
               to="/docs/$"
               params={{ _splat: 'api/markers-and-paths' }}
-              className="inline-flex items-center gap-1 text-sm font-medium text-fd-primary hover:underline"
+              className="text-fd-primary inline-flex items-center gap-1 text-sm font-medium hover:underline"
             >
               Read overlay docs
               <ArrowRight className="size-3.5" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {OVERLAY_EXAMPLES.map((example) => (
               <Link
                 key={example.title}
                 to="/docs/$"
                 params={{ _splat: 'api/markers-and-paths' }}
-                className="group overflow-hidden rounded-xl border border-fd-border bg-fd-card hover:border-fd-foreground/30 transition-colors"
+                className="group border-fd-border bg-fd-card hover:border-fd-foreground/30 overflow-hidden rounded-xl border transition-colors"
               >
-                <div className="aspect-[8/5] overflow-hidden bg-fd-muted/30">
+                <div className="bg-fd-muted/30 aspect-[8/5] overflow-hidden">
                   <img
                     src={example.image}
                     alt={example.title}
                     width={800}
                     height={500}
-                    className="h-full w-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                   />
                 </div>
-                <div className="p-4 space-y-1">
-                  <h3 className="font-semibold text-sm text-fd-foreground">{example.title}</h3>
-                  <p className="text-xs text-fd-muted-foreground leading-relaxed">
+                <div className="space-y-1 p-4">
+                  <h3 className="text-fd-foreground text-sm font-semibold">{example.title}</h3>
+                  <p className="text-fd-muted-foreground text-xs leading-relaxed">
                     {example.description}
                   </p>
                 </div>
