@@ -1,0 +1,55 @@
+name: npm-publish
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  publish:
+    name: Publish @openmapshot/client to npm
+    if: github.repository == 'marcjulian/openmapshot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.node-version'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck client
+        run: pnpm --filter @openmapshot/client typecheck
+
+      - name: Test client
+        run: pnpm --filter @openmapshot/client test
+
+      - name: Build client
+        run: pnpm --filter @openmapshot/client build
+
+      - name: Publish @openmapshot/client to npm with provenance
+        run: pnpm --filter @openmapshot/client publish --access public --provenance --no-git-checks
