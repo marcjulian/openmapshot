@@ -86,7 +86,10 @@ export default defineHandler(async (event) => {
     { decode: true },
   );
 
-  const overlayPoints = query.markers.map((marker) => [marker.lon, marker.lat] as const);
+  const overlayPoints: Array<readonly [number, number]> = [
+    ...query.markers.map((marker) => [marker.lon, marker.lat] as const),
+    ...query.paths.flatMap((path) => path.coordinates),
+  ];
   const camera = resolveCamera(position, size, query.padding, overlayPoints);
 
   try {
@@ -97,6 +100,7 @@ export default defineHandler(async (event) => {
       size,
       attribution: query.attribution,
       markers: query.markers,
+      paths: query.paths,
     });
 
     const body = new Uint8Array(rendered.buffer);

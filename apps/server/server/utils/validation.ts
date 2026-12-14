@@ -1,8 +1,15 @@
 import * as z from 'zod';
 
-import { DEFAULT_MARKER_COLOR_HEX, NAMED_COLORS, normalizeColor } from './colors';
+import {
+  DEFAULT_MARKER_COLOR_HEX,
+  NAMED_COLORS,
+  normalizeColor,
+  normalizeColorWithAlpha,
+  type ColorWithOpacity,
+} from './colors';
 import env, { DEFAULT_MAX_DIMENSION, MIN_DIMENSION } from './env';
 import { isValidLucideIcon } from './markers';
+import { MAX_PATH_VERTICES, decodePolyline } from './paths';
 import type { Padding } from './viewport';
 
 export { DEFAULT_MAX_DIMENSION, MIN_DIMENSION, NAMED_COLORS, normalizeColor };
@@ -33,6 +40,15 @@ export interface ParsedMarker {
   size: MarkerSize;
   label?: string;
   icon?: string;
+}
+
+export interface ParsedPath {
+  coordinates: [number, number][];
+  stroke: string;
+  strokeOpacity: number;
+  width: number;
+  fill?: string;
+  fillOpacity?: number;
 }
 
 export interface ParsedCenterPosition {
@@ -71,12 +87,17 @@ export interface StaticMapQuery {
   padding: Padding;
   markerColor: string;
   markers: ParsedMarker[];
+  paths: ParsedPath[];
 }
 
 export const DEFAULT_PADDING = 40;
 export const DEFAULT_MARKER_COLOR = DEFAULT_MARKER_COLOR_HEX;
 export const DEFAULT_MARKER_SIZE: MarkerSize = 'md';
 export const MAX_MARKERS = 50;
+export const MAX_PATHS = 20;
+export const DEFAULT_PATH_WIDTH = 3;
+export const MIN_PATH_WIDTH = 1;
+export const MAX_PATH_WIDTH = 20;
 
 const NUMBER_PATTERN = /^-?(?:\d+\.?\d*|\.\d+)$/;
 const INTEGER_PATTERN = /^\d+$/;
@@ -342,6 +363,244 @@ function parseMarkerString(
   };
 }
 
+function parsePathOptions(
+  optionTokens: string[],
+  fallbackStroke: ColorWithOpacity,
+  pathPrefix: (string | number)[],
+  ctx: z.RefinementCtx,
+): {
+  stroke: string;
+  strokeOpacity: number;
+  width: number;
+  fill?: string;
+  fillOpacity?: number;
+} | null {
+  let stroke = fallbackStroke.color;
+  let strokeOpacity = fallbackStroke.opacity;
+  let width = DEFAULT_PATH_WIDTH;
+  let fill: string | undefined;
+  let fillOpacity: number | undefined;
+
+  for (const rawToken of optionTokens) {
+    const token = rawToken.trim();
+    const colonIdx = token.indexOf(':');
+    if (colonIdx <= 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: pathPrefix,
+        message: `invalid path option "${token}" (expected key:value)`,
+      });
+      return null;
+    }
+
+    const key = token.slice(0, colonIdx).trim().toLowerCase();
+    const value = token.slice(colonIdx + 1).trim();
+
+    switch (key) {
+      case 'stroke': {
+        const parsed = normalizeColorWithAlpha(value);
+        if (!parsed) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...pathPrefix, 'stroke'],
+            message: `invalid path stroke "${value}" (use 6/8-char hex without # or one of: ${Object.keys(NAMED_COLORS).join(', ')})`,
+          });
+          return null;
+        }
+        stroke = parsed.color;
+        strokeOpacity = parsed.opacity;
+        break;
+      }
+      case 'fill': {
+        const parsed = normalizeColorWithAlpha(value);
+        if (!parsed) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...pathPrefix, 'fill'],
+            message: `invalid path fill "${value}" (use 6/8-char hex without # or one of: ${Object.keys(NAMED_COLORS).join(', ')})`,
+          });
+          return null;
+        }
+        fill = parsed.color;
+        fillOpacity = parsed.opacity;
+        break;
+      }
+      case 'width': {
+        if (!NUMBER_PATTERN.test(value)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...pathPrefix, 'width'],
+            message: `path width must be a number between ${MIN_PATH_WIDTH} and ${MAX_PATH_WIDTH}`,
+          });
+          return null;
+        }
+        const num = Number(value);
+        if (!Number.isFinite(num) || num < MIN_PATH_WIDTH || num > MAX_PATH_WIDTH) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...pathPrefix, 'width'],
+            message: `path width must be between ${MIN_PATH_WIDTH} and ${MAX_PATH_WIDTH}`,
+          });
+          return null;
+        }
+        width = num;
+        break;
+      }
+      default: {
+        ctx.addIssue({
+          code: 'custom',
+          path: pathPrefix,
+          message: `unknown path option "${key}" (allowed: stroke, width, fill)`,
+        });
+        return null;
+      }
+    }
+  }
+
+  return {
+    stroke,
+    strokeOpacity,
+    width,
+    ...(fill !== undefined ? { fill, fillOpacity } : {}),
+  };
+}
+
+function parsePathString(
+  raw: string,
+  index: number,
+  latlng: boolean,
+  fallbackStroke: ColorWithOpacity,
+  ctx: z.RefinementCtx,
+): ParsedPath | null {
+  const pathPrefix: (string | number)[] = ['path', index];
+
+  if (!raw.trim()) {
+    ctx.addIssue({
+      code: 'custom',
+      path: pathPrefix,
+      message: 'path must not be empty',
+    });
+    return null;
+  }
+
+  // Handle Google Encoded Polyline before splitting on '|' because ASCII 124 ('|')
+  // is a valid character inside encoded polylines.
+  let encodedPolyline: string | null = null;
+  let optionTokens: string[] = [];
+  let coordTokens: string[] = [];
+
+  if (raw.startsWith('enc:')) {
+    encodedPolyline = raw.slice(4);
+  } else {
+    const encMarkerIndex = raw.indexOf('|enc:');
+    if (encMarkerIndex !== -1) {
+      optionTokens = raw.slice(0, encMarkerIndex).split('|');
+      encodedPolyline = raw.slice(encMarkerIndex + 5);
+    } else {
+      const segments = raw.split('|');
+      let coordStart = 0;
+      while (coordStart < segments.length && segments[coordStart]!.includes(':')) {
+        coordStart++;
+      }
+      optionTokens = segments.slice(0, coordStart);
+      coordTokens = segments.slice(coordStart);
+    }
+  }
+
+  const styleOptions = parsePathOptions(optionTokens, fallbackStroke, pathPrefix, ctx);
+  if (!styleOptions) {
+    return null;
+  }
+
+  let coordinates: [number, number][];
+
+  if (encodedPolyline !== null) {
+    try {
+      coordinates = decodePolyline(encodedPolyline, MAX_PATH_VERTICES);
+    } catch (error) {
+      ctx.addIssue({
+        code: 'custom',
+        path: pathPrefix,
+        message: error instanceof Error ? error.message : 'invalid encoded polyline',
+      });
+      return null;
+    }
+  } else {
+    if (coordTokens.length > MAX_PATH_VERTICES) {
+      ctx.addIssue({
+        code: 'custom',
+        path: pathPrefix,
+        message: `path exceeds maximum of ${MAX_PATH_VERTICES} vertices`,
+      });
+      return null;
+    }
+
+    coordinates = [];
+    const coordLabels = latlng ? (['lat', 'lon'] as const) : (['lon', 'lat'] as const);
+
+    for (let i = 0; i < coordTokens.length; i++) {
+      const token = coordTokens[i]!.trim();
+      const parts = token.split(',');
+      if (parts.length !== 2) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [...pathPrefix, 'coordinates', i],
+          message: 'path coordinate must be formatted as {lon},{lat}',
+        });
+        return null;
+      }
+
+      const parsedNums = parseNumericParts(parts, coordLabels, ctx, [
+        ...pathPrefix,
+        'coordinates',
+        i,
+      ]);
+      if (!parsedNums) {
+        return null;
+      }
+
+      const lon = latlng ? parsedNums[1]! : parsedNums[0]!;
+      const lat = latlng ? parsedNums[0]! : parsedNums[1]!;
+
+      const lonCheck = lonSchema.safeParse(lon);
+      const latCheck = latSchema.safeParse(lat);
+      if (!lonCheck.success || !latCheck.success) {
+        if (!lonCheck.success) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...pathPrefix, 'coordinates', i, 'lon'],
+            message: lonCheck.error.issues[0]!.message,
+          });
+        }
+        if (!latCheck.success) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...pathPrefix, 'coordinates', i, 'lat'],
+            message: latCheck.error.issues[0]!.message,
+          });
+        }
+        return null;
+      }
+
+      coordinates.push([lon, lat]);
+    }
+  }
+
+  if (coordinates.length < 2) {
+    ctx.addIssue({
+      code: 'custom',
+      path: pathPrefix,
+      message: 'path must contain at least 2 coordinate points',
+    });
+    return null;
+  }
+
+  return {
+    coordinates,
+    ...styleOptions,
+  };
+}
+
 function createPositionParamSchema(latlng: boolean) {
   return z.string().transform((raw, ctx): ParsedPosition => {
     if (raw === 'auto') {
@@ -528,7 +787,7 @@ const paddingQuerySchema = z
     };
   });
 
-const rawMarkerQuerySchema = z
+const repeatableStringQuerySchema = z
   .union([z.string(), z.array(z.string())])
   .optional()
   .transform((val): string[] => {
@@ -558,8 +817,12 @@ function createMarkerColorQuerySchema(defaultMarkerColor: string) {
     });
 }
 
-export function createStaticMapQuerySchema(options?: { defaultMarkerColor?: string }) {
+export function createStaticMapQuerySchema(options?: {
+  defaultMarkerColor?: string;
+  defaultPathColor?: ColorWithOpacity;
+}) {
   const defaultMarkerColor = options?.defaultMarkerColor ?? env.DEFAULT_MARKER_COLOR;
+  const defaultPathColor = options?.defaultPathColor ?? env.DEFAULT_PATH_COLOR;
 
   return z
     .object({
@@ -567,25 +830,45 @@ export function createStaticMapQuerySchema(options?: { defaultMarkerColor?: stri
       attribution: attributionQuerySchema,
       padding: paddingQuerySchema,
       marker_color: createMarkerColorQuerySchema(defaultMarkerColor),
-      marker: rawMarkerQuerySchema,
+      marker: repeatableStringQuerySchema,
+      path: repeatableStringQuerySchema,
     })
     .transform((data, ctx): StaticMapQuery => {
+      let hasError = false;
+
       if (data.marker.length > MAX_MARKERS) {
         ctx.addIssue({
           code: 'custom',
           path: ['marker'],
           message: `at most ${MAX_MARKERS} markers are allowed per request`,
         });
-        return z.NEVER;
+        hasError = true;
+      }
+
+      if (data.path.length > MAX_PATHS) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['path'],
+          message: `at most ${MAX_PATHS} paths are allowed per request`,
+        });
+        hasError = true;
       }
 
       const markers: ParsedMarker[] = [];
-      let hasError = false;
-
-      for (let i = 0; i < data.marker.length; i++) {
+      for (let i = 0; i < data.marker.length && i < MAX_MARKERS; i++) {
         const parsed = parseMarkerString(data.marker[i]!, i, data.latlng, data.marker_color, ctx);
         if (parsed) {
           markers.push(parsed);
+        } else {
+          hasError = true;
+        }
+      }
+
+      const paths: ParsedPath[] = [];
+      for (let i = 0; i < data.path.length && i < MAX_PATHS; i++) {
+        const parsed = parsePathString(data.path[i]!, i, data.latlng, defaultPathColor, ctx);
+        if (parsed) {
+          paths.push(parsed);
         } else {
           hasError = true;
         }
@@ -601,6 +884,7 @@ export function createStaticMapQuerySchema(options?: { defaultMarkerColor?: stri
         padding: data.padding,
         markerColor: data.marker_color,
         markers,
+        paths,
       };
     });
 }

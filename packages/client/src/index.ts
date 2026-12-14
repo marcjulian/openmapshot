@@ -1,3 +1,7 @@
+import { encodePolyline, simplifyPath, type CoordinatePair } from './polyline';
+
+export { encodePolyline, simplifyPath, type CoordinatePair };
+
 export const MapStyle = {
   LIBERTY: 'liberty',
   BRIGHT: 'bright',
@@ -57,6 +61,23 @@ export interface MarkerOption {
   icon?: string;
 }
 
+export interface PathOption {
+  /** Path coordinates (>= 2 points; [lon, lat], or [lat, lon] when latlng is true). Mutually exclusive with encoded. */
+  coordinates?: readonly Position[];
+  /** Pre-encoded Google Polyline string (lat/lng order, precision 1e5). Mutually exclusive with coordinates. */
+  encoded?: string;
+  /** Stroke color: 6/8-char hex without '#' or named color (default: '2563eb') */
+  stroke?: string;
+  /** Stroke width in px, 1..20 (default: 3) */
+  width?: number;
+  /** Optional fill color: 6/8-char hex without '#' or named color (closes polygon when >= 3 points) */
+  fill?: string;
+  /** Encode coordinates using Google Encoded Polyline (`enc:...`) to keep URLs compact (default: true) */
+  encode?: boolean;
+  /** Optional Ramer-Douglas-Peucker simplification tolerance in degrees */
+  simplifyTolerance?: number;
+}
+
 export interface BaseStaticMapOptions {
   /** OpenFreeMap style name (default: 'liberty') */
   style?: MapStyleName;
@@ -76,6 +97,8 @@ export interface BaseStaticMapOptions {
   markerColor?: string;
   /** Optional list of markers (max 50) */
   markers?: readonly MarkerOption[];
+  /** Optional list of paths/polygons (max 20) */
+  paths?: readonly PathOption[];
 }
 
 export interface StaticMapOptions extends BaseStaticMapOptions {
@@ -132,9 +155,10 @@ const ALLOWED_STYLES = new Set<string>(Object.values(MapStyle));
 const ALLOWED_FORMATS = new Set<string>(IMAGE_FORMATS);
 const ALLOWED_ATTRIBUTION = new Set<string>(ATTRIBUTION_POSITIONS);
 const ALLOWED_MARKER_SIZES = new Set<string>(MARKER_SIZES);
-const ALLOWED_MARKER_COLORS = new Set<string>(MARKER_NAMED_COLORS);
+const ALLOWED_NAMED_COLORS = new Set<string>(MARKER_NAMED_COLORS);
 
-const HEX_COLOR_PATTERN = /^[0-9a-f]{6}$/i;
+const HEX6_COLOR_PATTERN = /^[0-9a-f]{6}$/i;
+const HEX8_COLOR_PATTERN = /^[0-9a-f]{8}$/i;
 const LABEL_PATTERN = /^[a-zA-Z0-9]{1,2}$/;
 const ICON_NAME_PATTERN = /^[a-z0-9-]+$/;
 
@@ -147,6 +171,20 @@ const DEFAULT_WIDTH = 800;
 const DEFAULT_HEIGHT = 600;
 const DEFAULT_PADDING = 40;
 const MAX_MARKERS = 50;
+const MAX_PATHS = 20;
+const MIN_PATH_WIDTH = 1;
+const MAX_PATH_WIDTH = 20;
+const MAX_URL_LENGTH = 8192;
+const AUTO_SIMPLIFY_TOLERANCES = [1e-5, 5e-5, 1e-4, 5e-4, 1e-3, 5e-3, 1e-2] as const;
+
+interface ValidatedPath {
+  styleTokens: string[];
+  lonLatCoords?: CoordinatePair[];
+  rawCoords?: readonly Position[];
+  encoded?: string;
+  encode: boolean;
+  simplifyTolerance?: number;
+}
 
 function normalizeBaseUrl(baseUrl: string): string {
   const trimmed = baseUrl.trim();
@@ -211,9 +249,23 @@ function assertAttribution(attribution: AttributionOption): void {
 
 function normalizeMarkerColor(field: string, color: string): string {
   const normalized = color.trim().toLowerCase();
-  if (!ALLOWED_MARKER_COLORS.has(normalized) && !HEX_COLOR_PATTERN.test(normalized)) {
+  if (!ALLOWED_NAMED_COLORS.has(normalized) && !HEX6_COLOR_PATTERN.test(normalized)) {
     throw new RangeError(
       `${field} must be a 6-char hex without "#" or one of: ${MARKER_NAMED_COLORS.join(', ')}`,
+    );
+  }
+  return normalized;
+}
+
+function normalizePathColor(field: string, color: string): string {
+  const normalized = color.trim().toLowerCase();
+  if (
+    !ALLOWED_NAMED_COLORS.has(normalized) &&
+    !HEX6_COLOR_PATTERN.test(normalized) &&
+    !HEX8_COLOR_PATTERN.test(normalized)
+  ) {
+    throw new RangeError(
+      `${field} must be a 6/8-char hex without "#" or one of: ${MARKER_NAMED_COLORS.join(', ')}`,
     );
   }
   return normalized;
@@ -276,6 +328,111 @@ function serializeMarkers(markers: readonly MarkerOption[] | undefined, latlng: 
   });
 }
 
+function validatePaths(paths: readonly PathOption[] | undefined, latlng: boolean): ValidatedPath[] {
+  if (!paths || paths.length === 0) {
+    return [];
+  }
+
+  if (paths.length > MAX_PATHS) {
+    throw new RangeError(`at most ${MAX_PATHS} paths are allowed, got ${paths.length}`);
+  }
+
+  return paths.map((path, idx) => {
+    const hasCoords = path.coordinates !== undefined;
+    const hasEncoded = path.encoded !== undefined;
+
+    if (hasCoords === hasEncoded) {
+      throw new RangeError(
+        `paths[${idx}] must specify either "coordinates" or "encoded" (not both)`,
+      );
+    }
+
+    const styleTokens: string[] = [];
+
+    if (path.stroke !== undefined) {
+      styleTokens.push(`stroke:${normalizePathColor(`paths[${idx}].stroke`, path.stroke)}`);
+    }
+
+    if (path.width !== undefined) {
+      assertRange(`paths[${idx}].width`, path.width, MIN_PATH_WIDTH, MAX_PATH_WIDTH);
+      styleTokens.push(`width:${path.width}`);
+    }
+
+    if (path.fill !== undefined) {
+      styleTokens.push(`fill:${normalizePathColor(`paths[${idx}].fill`, path.fill)}`);
+    }
+
+    if (path.simplifyTolerance !== undefined) {
+      if (
+        typeof path.simplifyTolerance !== 'number' ||
+        !Number.isFinite(path.simplifyTolerance) ||
+        path.simplifyTolerance < 0
+      ) {
+        throw new RangeError(
+          `paths[${idx}].simplifyTolerance must be a non-negative finite number`,
+        );
+      }
+    }
+
+    if (hasEncoded) {
+      const encoded = path.encoded!;
+      if (!encoded.trim()) {
+        throw new RangeError(`paths[${idx}].encoded must not be empty`);
+      }
+      return { styleTokens, encoded, encode: true };
+    }
+
+    const coordinates = path.coordinates!;
+    if (coordinates.length < 2) {
+      throw new RangeError(`paths[${idx}].coordinates must contain at least 2 points`);
+    }
+
+    const lonLatCoords: CoordinatePair[] = coordinates.map(([first, second], pointIdx) => {
+      const lon = latlng ? second : first;
+      const lat = latlng ? first : second;
+      assertRange(`paths[${idx}].coordinates[${pointIdx}].lon`, lon, -180, 180);
+      assertRange(`paths[${idx}].coordinates[${pointIdx}].lat`, lat, -85.0511, 85.0511);
+      return [lon, lat];
+    });
+
+    return {
+      styleTokens,
+      lonLatCoords,
+      rawCoords: coordinates,
+      encode: path.encode ?? true,
+      simplifyTolerance: path.simplifyTolerance,
+    };
+  });
+}
+
+function serializeValidatedPaths(
+  paths: readonly ValidatedPath[],
+  overrideTolerance?: number,
+  forceEncode = false,
+): string[] {
+  return paths.map((path) => {
+    if (path.encoded !== undefined) {
+      return [...path.styleTokens, `enc:${path.encoded}`].join('|');
+    }
+
+    const shouldEncode = forceEncode || path.encode;
+    const tolerance = Math.max(path.simplifyTolerance ?? 0, overrideTolerance ?? 0);
+
+    if (shouldEncode) {
+      const coords =
+        tolerance > 0 ? simplifyPath(path.lonLatCoords!, tolerance) : path.lonLatCoords!;
+      return [...path.styleTokens, `enc:${encodePolyline(coords)}`].join('|');
+    }
+
+    const rawPoints =
+      tolerance > 0
+        ? simplifyPath(path.lonLatCoords!, tolerance).map(([lon, lat]) => `${lon},${lat}`)
+        : path.rawCoords!.map(([first, second]) => `${first},${second}`);
+
+    return [...path.styleTokens, ...rawPoints].join('|');
+  });
+}
+
 function normalizePadding(
   padding: PaddingOption | undefined,
   width: number,
@@ -333,7 +490,7 @@ function normalizePadding(
   return `${top},${right},${bottom},${left}`;
 }
 
-function buildStaticUrl(params: {
+function formatStaticUrl(params: {
   baseUrl: string;
   style: MapStyleName;
   positionSegment: string;
@@ -346,6 +503,7 @@ function buildStaticUrl(params: {
   paddingParam?: string | null;
   markerColorParam?: string;
   markerParams: string[];
+  pathParams: string[];
 }): string {
   const scaleSuffix = params.hiDPI ? '@2x' : '';
   const sizeSegment = `${params.width}x${params.height}${scaleSuffix}.${params.format}`;
@@ -366,11 +524,66 @@ function buildStaticUrl(params: {
   for (const marker of params.markerParams) {
     search.append('marker', marker);
   }
+  for (const path of params.pathParams) {
+    search.append('path', path);
+  }
 
   const queryString = search.toString();
   const suffix = queryString ? `?${queryString}` : '';
 
   return `${params.baseUrl}/v1/static/${params.style}/${params.positionSegment}/${sizeSegment}${suffix}`;
+}
+
+function buildStaticUrl(params: {
+  baseUrl: string;
+  style: MapStyleName;
+  positionSegment: string;
+  width: number;
+  height: number;
+  hiDPI: boolean;
+  format: ImageFormat;
+  latlng: boolean;
+  attribution: AttributionOption;
+  paddingParam?: string | null;
+  markerColorParam?: string;
+  markerParams: string[];
+  validatedPaths: readonly ValidatedPath[];
+}): string {
+  let url = formatStaticUrl({
+    ...params,
+    pathParams: serializeValidatedPaths(params.validatedPaths),
+  });
+
+  if (url.length <= MAX_URL_LENGTH) {
+    return url;
+  }
+
+  const hasSimplifiablePaths = params.validatedPaths.some((p) => p.lonLatCoords !== undefined);
+  if (hasSimplifiablePaths) {
+    // First retry forcing polyline encoding (in case raw coords exceeded 8 KB)
+    url = formatStaticUrl({
+      ...params,
+      pathParams: serializeValidatedPaths(params.validatedPaths, undefined, true),
+    });
+    if (url.length <= MAX_URL_LENGTH) {
+      return url;
+    }
+
+    // Progressively simplify paths with iterative RDP to stay within the 8 KB GET budget
+    for (const tolerance of AUTO_SIMPLIFY_TOLERANCES) {
+      url = formatStaticUrl({
+        ...params,
+        pathParams: serializeValidatedPaths(params.validatedPaths, tolerance, true),
+      });
+      if (url.length <= MAX_URL_LENGTH) {
+        return url;
+      }
+    }
+  }
+
+  throw new RangeError(
+    `Generated static map URL exceeds the ${MAX_URL_LENGTH}-byte GET limit (${url.length} bytes); reduce overlays or use POST /v1/static`,
+  );
 }
 
 function validateCommonOptions(options: BaseStaticMapOptions & StandaloneBaseOptions) {
@@ -396,6 +609,7 @@ function validateCommonOptions(options: BaseStaticMapOptions & StandaloneBaseOpt
       ? normalizeMarkerColor('markerColor', options.markerColor)
       : undefined;
   const markerParams = serializeMarkers(options.markers, latlng);
+  const validatedPaths = validatePaths(options.paths, latlng);
 
   return {
     baseUrl,
@@ -408,6 +622,7 @@ function validateCommonOptions(options: BaseStaticMapOptions & StandaloneBaseOpt
     attribution,
     markerColorParam,
     markerParams,
+    validatedPaths,
   };
 }
 

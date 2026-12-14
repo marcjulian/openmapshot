@@ -15,7 +15,7 @@ Lightweight, zero-dependency TypeScript client for building `openmapshot` static
   - Styles (`MapStyle`): `liberty`, `bright`, `positron`, `dark`, `fiord`
   - Formats (`IMAGE_FORMATS`): `png`, `webp`, `jpeg`, `jpg`, `avif`
   - Dimensions: `64..maxDimension` (default `2048`), optional `hiDPI` (`@2x`)
-  - Query params: `latlng`, `attribution` (omitted when default `'bottomright'`), `padding` (omitted when default `40`), `marker_color` (omitted on bare maps with no markers), repeatable `marker` (`lon,lat[,key:value,...]`, max `50`)
+  - Query params: `latlng`, `attribution` (omitted when default `'bottomright'`), `padding` (omitted when default `40`), `marker_color` (omitted on bare maps with no markers), repeatable `marker` (`lon,lat[,key:value,...]`, max `50`), repeatable `path` (`[stroke:...,width:...,fill:...]enc:<polyline>` or raw `lon,lat|...`, max `20`, iterative RDP auto-simplification under 8 KB)
 - Validate all inputs eagerly and throw clear `TypeError` (invalid `baseUrl` / wrong option types) or `RangeError` (out-of-range coordinates, dimensions, colors, icons, caps).
 
 ## Scripts

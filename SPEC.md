@@ -205,13 +205,14 @@ centered([9.9937, 53.5511], 13, { baseUrl: 'https://maps.example.com', style: 'f
 
 ## 4. Environment Variables
 
-| Variable               | Default                         | Description                                                   |
-| ---------------------- | ------------------------------- | ------------------------------------------------------------- |
-| `OPENFREEMAP_BASE_URL` | `https://tiles.openfreemap.org` | Base URL for OpenFreeMap style JSON                           |
-| `MAX_DIMENSION`        | `2048`                          | Maximum allowed logical `width` and `height` (px)             |
-| `DEFAULT_MARKER_COLOR` | `ef4444`                        | Default marker color (6-char hex without `#` or named preset) |
-| `HOST`                 | `0.0.0.0`                       | Bind host in production                                       |
-| `PORT`                 | `3000`                          | Bind port in production                                       |
+| Variable               | Default                         | Description                                                          |
+| ---------------------- | ------------------------------- | -------------------------------------------------------------------- |
+| `OPENFREEMAP_BASE_URL` | `https://tiles.openfreemap.org` | Base URL for OpenFreeMap style JSON                                  |
+| `MAX_DIMENSION`        | `2048`                          | Maximum allowed logical `width` and `height` (px)                    |
+| `DEFAULT_MARKER_COLOR` | `ef4444`                        | Default marker color (6-char hex without `#` or named preset)        |
+| `DEFAULT_PATH_COLOR`   | `2563eb`                        | Default path stroke color (6/8-char hex without `#` or named preset) |
+| `HOST`                 | `0.0.0.0`                       | Bind host in production                                              |
+| `PORT`                 | `3000`                          | Bind port in production                                              |
 
 ---
 

@@ -256,6 +256,120 @@ describe('automatic', () => {
       }),
     ).toThrow(RangeError);
   });
+
+  it('serializes repeatable paths as encoded polylines or raw coords and auto-simplifies long routes under 8 KB', () => {
+    const url = automatic({
+      baseUrl: 'https://maps.example.com',
+      paths: [
+        {
+          coordinates: [
+            [-120.2, 38.5],
+            [-120.95, 40.7],
+            [-126.453, 43.252],
+          ],
+          stroke: '2563eb',
+          width: 4,
+        },
+        {
+          coordinates: [
+            [9.99, 53.55],
+            [10.0, 53.55],
+            [10.0, 53.56],
+          ],
+          stroke: '16a34a',
+          width: 2,
+          fill: '16a34a33',
+          encode: false,
+        },
+        {
+          encoded: '_p~iF~ps|U_ulLnnqC',
+          stroke: 'red',
+        },
+      ],
+    });
+
+    const parsed = new URL(url);
+    expect(parsed.searchParams.getAll('path')).toEqual([
+      'stroke:2563eb|width:4|enc:_p~iF~ps|U_ulLnnqC_mqNvxq`@',
+      'stroke:16a34a|width:2|fill:16a34a33|9.99,53.55|10,53.55|10,53.56',
+      'stroke:red|enc:_p~iF~ps|U_ulLnnqC',
+    ]);
+
+    // Long GPS track that would exceed 8 KB raw -> auto-simplified under 8192 bytes
+    const longTrack = Array.from(
+      { length: 5000 },
+      (_, i) => [9.9 + i * 0.0001, 53.5 + Math.sin(i / 200) * 0.02 + (i % 2) * 0.00001] as const,
+    );
+
+    const longUrl = automatic({
+      baseUrl: 'https://maps.example.com',
+      paths: [{ coordinates: longTrack, stroke: '2563eb', width: 4 }],
+    });
+    expect(longUrl.length).toBeLessThanOrEqual(8192);
+    expect(new URL(longUrl).searchParams.get('path')).toMatch(/^stroke:2563eb\|width:4\|enc:/);
+  });
+
+  it('validates path options, colors, widths, and max paths cap', () => {
+    const base = { baseUrl: 'https://maps.example.com' };
+
+    expect(() => automatic({ ...base, paths: [{}] })).toThrow(RangeError);
+    expect(() =>
+      automatic({
+        ...base,
+        paths: [
+          {
+            coordinates: [
+              [9.99, 53.55],
+              [10, 53.56],
+            ],
+            encoded: '_p~iF~ps|U',
+          },
+        ],
+      }),
+    ).toThrow(RangeError);
+    expect(() => automatic({ ...base, paths: [{ coordinates: [[9.99, 53.55]] }] })).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      automatic({
+        ...base,
+        paths: [
+          {
+            coordinates: [
+              [9.99, 53.55],
+              [10, 53.56],
+            ],
+            stroke: '#2563eb',
+          },
+        ],
+      }),
+    ).toThrow(RangeError);
+    expect(() =>
+      automatic({
+        ...base,
+        paths: [
+          {
+            coordinates: [
+              [9.99, 53.55],
+              [10, 53.56],
+            ],
+            width: 25,
+          },
+        ],
+      }),
+    ).toThrow(RangeError);
+    expect(() =>
+      automatic({
+        ...base,
+        paths: Array.from({ length: 21 }, () => ({
+          coordinates: [
+            [9.99, 53.55],
+            [10, 53.56],
+          ] as const,
+        })),
+      }),
+    ).toThrow(RangeError);
+  });
 });
 
 describe('createOpenMapShot', () => {

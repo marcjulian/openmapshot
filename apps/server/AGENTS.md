@@ -10,7 +10,7 @@ Nitro v3 differs significantly from v2: read https://nitro.build/llms.txt (espec
 - **No auto-imports:** import `defineHandler`, `HTTPError`, etc. from `'nitro'`; H3 helpers (`getValidatedRouterParams`, `getValidatedQuery`, `getRouterParam`, `getQuery`) from `'nitro/h3'`; local utilities from `'../utils/...'` using relative paths.
 - Handlers receive an H3 v2 event (`event.req` is a web `Request`, `event.url` a `URL`) and return JSON, a string, or a `Response`.
 - Always import Zod as `import * as z from 'zod';` and validate inputs via H3's Standard Schema helpers (`getValidatedQuery`, `getValidatedRouterParams`).
-- Read environment variables exclusively through the Zod-validated singleton `server/utils/env.ts` (`OPENFREEMAP_BASE_URL`, `MAX_DIMENSION`, `DEFAULT_MARKER_COLOR`) — never scatter raw `process.env` reads across handlers/utils.
+- Read environment variables exclusively through the Zod-validated singleton `server/utils/env.ts` (`OPENFREEMAP_BASE_URL`, `MAX_DIMENSION`, `DEFAULT_MARKER_COLOR`, `DEFAULT_PATH_COLOR`) — never scatter raw `process.env` reads across handlers/utils.
 
 ## MapLibre Native & Sharp Gotchas
 

@@ -266,4 +266,31 @@ describe('static map API (Hamburg examples)', () => {
     expect(customDefaultMeta.height).toBe(500);
     await writeFile(resolve(EXAMPLES_DIR, 'hamburg-markers-custom-default.png'), customDefaultBuf);
   });
+
+  it('renders Hamburg with repeatable paths (route + filled polygon) and markers and saves example PNG', async () => {
+    const params = new URLSearchParams();
+    params.set('padding', '55');
+    // Path 1: Scenic route from Landungsbrücken -> Elbphilharmonie -> Speicherstadt -> Rathaus -> Hauptbahnhof
+    params.append(
+      'path',
+      'stroke:2563eb|width:4|9.9699,53.5459|9.9765,53.5446|9.9841,53.5413|9.9912,53.5432|9.9978,53.5446|9.9948,53.5481|9.9924,53.5503|9.9998,53.5518|10.0069,53.5530',
+    );
+    // Path 2: Translucent filled polygon highlighting the Binnenalster
+    params.append(
+      'path',
+      'stroke:16a34a|width:2|fill:16a34a33|9.9931523,53.5575873|9.997442,53.5569182|10.0008211,53.5556228|9.997442,53.5533592|9.9949736,53.5519355|9.9924334,53.5536297|9.9907798,53.5545266|9.9931523,53.5575873',
+    );
+    // Start and end markers rendered on top of the route
+    params.append('marker', '9.9699,53.5459,color:16a34a,size:md,label:S');
+    params.append('marker', '10.0069,53.5530,color:ef4444,size:md,label:E');
+
+    const res = await fetch(`${baseUrl}/v1/static/liberty/auto/800x500.png?${params.toString()}`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('image/png');
+    const buf = Buffer.from(await res.arrayBuffer());
+    const meta = await sharp(buf).metadata();
+    expect(meta.width).toBe(800);
+    expect(meta.height).toBe(500);
+    await writeFile(resolve(EXAMPLES_DIR, 'hamburg-path-route.png'), buf);
+  });
 });

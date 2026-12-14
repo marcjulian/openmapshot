@@ -3,8 +3,15 @@ import sharp from 'sharp';
 
 import { createAttributionOverlay } from './attribution';
 import { buildMarkersGeoJson, rasterizeMarkerImages } from './markers';
+import { buildPathsFillGeoJson, buildPathsLineGeoJson } from './paths';
 import type { StyleJSON } from './styles';
-import type { AttributionOption, ImageFormat, ParsedMarker, ParsedSize } from './validation';
+import type {
+  AttributionOption,
+  ImageFormat,
+  ParsedMarker,
+  ParsedPath,
+  ParsedSize,
+} from './validation';
 import type { CameraState } from './viewport';
 
 const CONTENT_TYPES: Record<ImageFormat, string> = {
@@ -14,6 +21,10 @@ const CONTENT_TYPES: Record<ImageFormat, string> = {
   avif: 'image/avif',
 };
 
+const PATHS_FILL_SOURCE_ID = 'openmapshot-paths-fill';
+const PATHS_FILL_LAYER_ID = 'openmapshot-paths-fill-layer';
+const PATHS_LINE_SOURCE_ID = 'openmapshot-paths-line';
+const PATHS_LINE_LAYER_ID = 'openmapshot-paths-line-layer';
 const MARKERS_SOURCE_ID = 'openmapshot-markers';
 const MARKERS_LAYER_ID = 'openmapshot-markers-layer';
 
@@ -23,6 +34,7 @@ export interface RenderMapInput {
   size: ParsedSize;
   attribution?: AttributionOption;
   markers?: readonly ParsedMarker[];
+  paths?: readonly ParsedPath[];
 }
 
 export interface RenderedMap {
@@ -36,6 +48,7 @@ export async function renderStaticMap({
   size,
   attribution = 'bottomright',
   markers = [],
+  paths = [],
 }: RenderMapInput): Promise<RenderedMap> {
   const { lon, lat, zoom, bearing, pitch } = position;
   const { width, height, ratio, format } = size;
@@ -48,6 +61,46 @@ export async function renderStaticMap({
   try {
     const styleCopy = structuredClone(style);
     map.load(styleCopy);
+
+    if (paths.length > 0) {
+      const fillGeoJson = buildPathsFillGeoJson(paths);
+      if (fillGeoJson.features.length > 0) {
+        map.addSource(PATHS_FILL_SOURCE_ID, {
+          type: 'geojson',
+          data: fillGeoJson,
+        });
+
+        map.addLayer({
+          id: PATHS_FILL_LAYER_ID,
+          type: 'fill',
+          source: PATHS_FILL_SOURCE_ID,
+          paint: {
+            'fill-color': ['get', 'fill'],
+            'fill-opacity': ['get', 'fillOpacity'],
+          },
+        });
+      }
+
+      map.addSource(PATHS_LINE_SOURCE_ID, {
+        type: 'geojson',
+        data: buildPathsLineGeoJson(paths),
+      });
+
+      map.addLayer({
+        id: PATHS_LINE_LAYER_ID,
+        type: 'line',
+        source: PATHS_LINE_SOURCE_ID,
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round',
+        },
+        paint: {
+          'line-color': ['get', 'stroke'],
+          'line-opacity': ['get', 'strokeOpacity'],
+          'line-width': ['get', 'width'],
+        },
+      });
+    }
 
     if (markers.length > 0) {
       for (const img of markerImages) {

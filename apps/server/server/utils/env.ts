@@ -1,6 +1,13 @@
 import * as z from 'zod';
 
-import { DEFAULT_MARKER_COLOR_HEX, NAMED_COLORS, normalizeColor } from './colors';
+import {
+  DEFAULT_MARKER_COLOR_HEX,
+  DEFAULT_PATH_STROKE_HEX,
+  NAMED_COLORS,
+  normalizeColor,
+  normalizeColorWithAlpha,
+  type ColorWithOpacity,
+} from './colors';
 
 export const MIN_DIMENSION = 64;
 export const DEFAULT_MAX_DIMENSION = 2048;
@@ -82,10 +89,30 @@ const defaultMarkerColorSchema = z
     return normalized;
   });
 
+const defaultPathColorSchema = z
+  .string()
+  .optional()
+  .transform((raw, ctx): ColorWithOpacity => {
+    const trimmed = raw?.trim();
+    if (!trimmed) {
+      return { color: DEFAULT_PATH_STROKE_HEX, opacity: 1 };
+    }
+    const normalized = normalizeColorWithAlpha(trimmed);
+    if (!normalized) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `DEFAULT_PATH_COLOR must be a 6/8-char hex without # or one of: ${Object.keys(NAMED_COLORS).join(', ')}`,
+      });
+      return z.NEVER;
+    }
+    return normalized;
+  });
+
 export const envSchema = z.object({
   OPENFREEMAP_BASE_URL: openFreeMapBaseUrlSchema,
   MAX_DIMENSION: maxDimensionSchema,
   DEFAULT_MARKER_COLOR: defaultMarkerColorSchema,
+  DEFAULT_PATH_COLOR: defaultPathColorSchema,
 });
 
 export type Env = z.infer<typeof envSchema>;

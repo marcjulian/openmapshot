@@ -10,6 +10,7 @@ describe('envSchema', () => {
         OPENFREEMAP_BASE_URL: 'https://tiles.openfreemap.org',
         MAX_DIMENSION: 2048,
         DEFAULT_MARKER_COLOR: '#ef4444',
+        DEFAULT_PATH_COLOR: { color: '#2563eb', opacity: 1 },
       },
     });
 
@@ -18,6 +19,7 @@ describe('envSchema', () => {
         OPENFREEMAP_BASE_URL: '',
         MAX_DIMENSION: '',
         DEFAULT_MARKER_COLOR: '',
+        DEFAULT_PATH_COLOR: '',
       }),
     ).toEqual({
       success: true,
@@ -25,6 +27,7 @@ describe('envSchema', () => {
         OPENFREEMAP_BASE_URL: 'https://tiles.openfreemap.org',
         MAX_DIMENSION: 2048,
         DEFAULT_MARKER_COLOR: '#ef4444',
+        DEFAULT_PATH_COLOR: { color: '#2563eb', opacity: 1 },
       },
     });
   });
@@ -35,6 +38,7 @@ describe('envSchema', () => {
         OPENFREEMAP_BASE_URL: 'https://tiles.example.com///',
         MAX_DIMENSION: '4096',
         DEFAULT_MARKER_COLOR: '2563eb',
+        DEFAULT_PATH_COLOR: 'ef4444cc',
       }),
     ).toEqual({
       success: true,
@@ -42,12 +46,14 @@ describe('envSchema', () => {
         OPENFREEMAP_BASE_URL: 'https://tiles.example.com',
         MAX_DIMENSION: 4096,
         DEFAULT_MARKER_COLOR: '#2563eb',
+        DEFAULT_PATH_COLOR: { color: '#ef4444', opacity: 0.8 },
       },
     });
 
     expect(
       envSchema.safeParse({
         DEFAULT_MARKER_COLOR: 'green',
+        DEFAULT_PATH_COLOR: 'orange',
       }),
     ).toEqual({
       success: true,
@@ -55,11 +61,12 @@ describe('envSchema', () => {
         OPENFREEMAP_BASE_URL: 'https://tiles.openfreemap.org',
         MAX_DIMENSION: 2048,
         DEFAULT_MARKER_COLOR: '#16a34a',
+        DEFAULT_PATH_COLOR: { color: '#f97316', opacity: 1 },
       },
     });
   });
 
-  it('rejects invalid OPENFREEMAP_BASE_URL, MAX_DIMENSION, and DEFAULT_MARKER_COLOR', () => {
+  it('rejects invalid OPENFREEMAP_BASE_URL, MAX_DIMENSION, DEFAULT_MARKER_COLOR, and DEFAULT_PATH_COLOR', () => {
     expect(envSchema.safeParse({ OPENFREEMAP_BASE_URL: 'not-a-url' })).toMatchObject({
       success: false,
     });
@@ -72,6 +79,12 @@ describe('envSchema', () => {
       success: false,
     });
     expect(envSchema.safeParse({ DEFAULT_MARKER_COLOR: 'magenta' })).toMatchObject({
+      success: false,
+    });
+    expect(envSchema.safeParse({ DEFAULT_PATH_COLOR: '#2563eb' })).toMatchObject({
+      success: false,
+    });
+    expect(envSchema.safeParse({ DEFAULT_PATH_COLOR: 'magenta' })).toMatchObject({
       success: false,
     });
   });

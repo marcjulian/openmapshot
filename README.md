@@ -20,6 +20,7 @@ Minimal, open-source static map rendering API built with [Nitro.js](https://nitr
 | 5 markers (colors, `lg`/`md`/`dot`, label, Lucide icons, `auto`)   | ![Hamburg - 5 markers](examples/hamburg-markers-five.png)                                |
 | 5 default markers (bare coordinates, default `#ef4444` `md` pin)   | ![Hamburg - 5 default markers](examples/hamburg-markers-default.png)                     |
 | 5 markers with `marker_color=2563eb` and 1 `color:orange` override | ![Hamburg - 5 markers custom default color](examples/hamburg-markers-custom-default.png) |
+| Repeatable paths (route + filled polygon) with start/end markers   | ![Hamburg - route and polygon paths](examples/hamburg-path-route.png)                    |
 
 ## API
 
@@ -44,6 +45,7 @@ Query parameters:
 | `padding`      | `{all}` or `{top},{right},{bottom},{left}` (px, `>= 0`)                                              | `40`          | Padding applied when fitting `bbox` or `auto` viewports                                                                                                                             |
 | `marker_color` | 6-char hex without `#` or named color (`red`, `blue`, `green`, `orange`, `purple`, `black`, `white`) | `ef4444`      | Default color for markers without `color:...` (overridden per marker; configurable via `DEFAULT_MARKER_COLOR`)                                                                      |
 | `marker`       | Repeatable: `{lon},{lat}[,color:...,size:...,label:...\|icon:...]`                                   | `[]`          | Up to 50 markers: 6-char hex or named color (`red`, `blue`, `green`, `orange`, `purple`, `black`, `white`), size (`xs`/`dot`, `sm`, `md`, `lg`), 1–2 char `label`, or Lucide `icon` |
+| `path`         | Repeatable: `[stroke:...,width:...,fill:...]lon1,lat1\|lon2,lat2\|...` or `...\|enc:<polyline>`      | `[]`          | Up to 20 paths/polygons: 6/8-char hex or named `stroke`/`fill`, `width` (`1..20`), raw coords or Google Encoded Polyline (`enc:`)                                                   |
 
 Responses include `Content-Type` (`image/png`, `image/webp`, `image/jpeg`, or `image/avif`) and `Cache-Control: public, max-age=86400, immutable`.
 
@@ -57,13 +59,14 @@ Returns `{ "status": "ok" }`.
 
 ## Environment Variables
 
-| Variable               | Default                         | Description                                                                 |
-| ---------------------- | ------------------------------- | --------------------------------------------------------------------------- |
-| `OPENFREEMAP_BASE_URL` | `https://tiles.openfreemap.org` | Base URL used to fetch `${OPENFREEMAP_BASE_URL}/styles/${style}`            |
-| `MAX_DIMENSION`        | `2048`                          | Maximum allowed logical image `width` and `height` (px)                     |
-| `DEFAULT_MARKER_COLOR` | `ef4444`                        | Instance-wide default marker color (6-char hex without `#` or named preset) |
-| `HOST`                 | `0.0.0.0`                       | Bind host for the production Node server                                    |
-| `PORT`                 | `3000`                          | Bind port for the production Node server                                    |
+| Variable               | Default                         | Description                                                                        |
+| ---------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
+| `OPENFREEMAP_BASE_URL` | `https://tiles.openfreemap.org` | Base URL used to fetch `${OPENFREEMAP_BASE_URL}/styles/${style}`                   |
+| `MAX_DIMENSION`        | `2048`                          | Maximum allowed logical image `width` and `height` (px)                            |
+| `DEFAULT_MARKER_COLOR` | `ef4444`                        | Instance-wide default marker color (6-char hex without `#` or named preset)        |
+| `DEFAULT_PATH_COLOR`   | `2563eb`                        | Instance-wide default path stroke color (6/8-char hex without `#` or named preset) |
+| `HOST`                 | `0.0.0.0`                       | Bind host for the production Node server                                           |
+| `PORT`                 | `3000`                          | Bind port for the production Node server                                           |
 
 ## Workspace Layout
 
@@ -128,6 +131,15 @@ curl -fsS -G "http://localhost:3000/v1/static/liberty/auto/800x500.png" \
   --data-urlencode "marker=9.9841,53.5413,color:2563eb,size:md,label:A" \
   --data-urlencode "marker=9.9978,53.5446,color:16a34a,icon:coffee" \
   -o hamburg-markers.png
+
+# Auto-fit route path + filled polygon + start/end markers
+curl -fsS -G "http://localhost:3000/v1/static/liberty/auto/800x500.png" \
+  --data-urlencode "padding=55" \
+  --data-urlencode "path=stroke:2563eb|width:4|9.9699,53.5459|9.9841,53.5413|9.9978,53.5446|9.9924,53.5503|10.0069,53.5530" \
+  --data-urlencode "path=stroke:16a34a|width:2|fill:16a34a33|9.9931523,53.5575873|9.997442,53.5569182|10.0008211,53.5556228|9.997442,53.5533592|9.9949736,53.5519355|9.9924334,53.5536297|9.9907798,53.5545266|9.9931523,53.5575873" \
+  --data-urlencode "marker=9.9699,53.5459,color:16a34a,label:S" \
+  --data-urlencode "marker=10.0069,53.5530,color:ef4444,label:E" \
+  -o hamburg-path-route.png
 
 # Health check
 curl -fsS "http://localhost:3000/health"

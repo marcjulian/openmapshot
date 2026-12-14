@@ -225,6 +225,7 @@ describe('staticMapQuerySchema', () => {
         padding: { top: 40, right: 40, bottom: 40, left: 40 },
         markerColor: '#ef4444',
         markers: [],
+        paths: [],
       },
     });
   });
@@ -244,6 +245,7 @@ describe('staticMapQuerySchema', () => {
         padding: { top: 20, right: 20, bottom: 20, left: 20 },
         markerColor: '#ef4444',
         markers: [],
+        paths: [],
       },
     });
 
@@ -255,6 +257,7 @@ describe('staticMapQuerySchema', () => {
         padding: { top: 10, right: 20, bottom: 30, left: 40 },
         markerColor: '#ef4444',
         markers: [],
+        paths: [],
       },
     });
 
@@ -267,6 +270,7 @@ describe('staticMapQuerySchema', () => {
           padding: { top: 40, right: 40, bottom: 40, left: 40 },
           markerColor: '#ef4444',
           markers: [],
+          paths: [],
         },
       });
     }
@@ -289,6 +293,7 @@ describe('staticMapQuerySchema', () => {
           { lon: 9.9937, lat: 53.5511, color: '#2563eb', size: 'md' },
           { lon: 9.9841, lat: 53.5413, color: '#f97316', size: 'md', label: 'A' },
         ],
+        paths: [],
       },
     });
 
@@ -308,6 +313,7 @@ describe('staticMapQuerySchema', () => {
           { lon: 9.9937, lat: 53.5511, color: '#16a34a', size: 'md' },
           { lon: 9.9841, lat: 53.5413, color: '#9333ea', size: 'md' },
         ],
+        paths: [],
       },
     });
   });
@@ -325,6 +331,7 @@ describe('staticMapQuerySchema', () => {
         padding: { top: 40, right: 40, bottom: 40, left: 40 },
         markerColor: '#ef4444',
         markers: [{ lon: 10.367, lat: 53.437, color: '#ef4444', size: 'md' }],
+        paths: [],
       },
     });
 
@@ -348,6 +355,7 @@ describe('staticMapQuerySchema', () => {
           { lon: 9.9937, lat: 53.5511, color: '#16a34a', size: 'md', icon: 'coffee' },
           { lon: 9.9841, lat: 53.5413, color: '#f97316', size: 'dot' },
         ],
+        paths: [],
       },
     });
   });
@@ -368,6 +376,7 @@ describe('staticMapQuerySchema', () => {
         markers: [
           { lon: 9.9937, lat: 53.5511, color: '#2563eb', size: 'md', icon: 'shopping-bag' },
         ],
+        paths: [],
       },
     });
   });
