@@ -1,4 +1,5 @@
 import type { Gravity, OverlayOptions } from 'sharp';
+
 import type { AttributionPosition } from './validation';
 
 const GRAVITY_MAP: Record<AttributionPosition, Gravity> = {

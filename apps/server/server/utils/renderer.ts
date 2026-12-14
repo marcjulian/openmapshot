@@ -1,5 +1,6 @@
 import mbgl from '@maplibre/maplibre-gl-native';
 import sharp from 'sharp';
+
 import { createAttributionOverlay } from './attribution';
 import { buildMarkersGeoJson, rasterizeMarkerImages } from './markers';
 import type { StyleJSON } from './styles';

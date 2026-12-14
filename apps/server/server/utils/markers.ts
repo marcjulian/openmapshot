@@ -1,5 +1,6 @@
 import iconNodesData from 'lucide-static/icon-nodes.json' with { type: 'json' };
 import sharp from 'sharp';
+
 import type { MarkerSize, ParsedMarker } from './validation';
 
 type LucideNode = [tag: string, attrs: Record<string, string>];

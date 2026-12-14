@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { computeBoundsFromPoints, fitBoundsToViewport } from '../server/utils/viewport';
 
 describe('computeBoundsFromPoints', () => {

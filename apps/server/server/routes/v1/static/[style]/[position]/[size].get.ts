@@ -1,5 +1,6 @@
 import { HTTPError, defineHandler } from 'nitro';
 import { getValidatedQuery, getValidatedRouterParams } from 'nitro/h3';
+
 import { renderStaticMap } from '../../../../../utils/renderer';
 import { getStyleJson } from '../../../../../utils/styles';
 import {

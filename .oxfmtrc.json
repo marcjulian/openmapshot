@@ -6,6 +6,8 @@
   "semi": true,
   "singleQuote": true,
   "trailingComma": "all",
+  "sortImports": true,
+  "sortPackageJson": true,
   "ignorePatterns": [
     ".output/**",
     ".nitro/**",

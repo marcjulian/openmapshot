@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import {
   ATTRIBUTION_POSITIONS,
   IMAGE_FORMATS,
