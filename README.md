@@ -1,6 +1,18 @@
-# openmapshot
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg" />
+    <img alt="openmapshot logo" src="assets/logo-light.svg" width="84" height="84" />
+  </picture>
+</p>
 
-Minimal, open-source static map rendering API built with [Nitro.js](https://nitro.build) (Node.js preset), [`@maplibre/maplibre-gl-native`](https://github.com/maplibre/maplibre-native), [`sharp`](https://sharp.pixelplumbing.com/), and [OpenFreeMap](https://openfreemap.org/) vector tiles.
+<h1 align="center">openmapshot</h1>
+
+<p align="center">
+  Fast, self-hosted static map image API with markers and paths, powered by <a href="https://openfreemap.org/">OpenFreeMap</a>.
+</p>
+
+Built with [Nitro.js](https://nitro.build) (Node.js preset), [`@maplibre/maplibre-gl-native`](https://github.com/maplibre/maplibre-native), [`sharp`](https://sharp.pixelplumbing.com/), and [OpenFreeMap](https://openfreemap.org/) vector tiles.
 
 ## Examples (Hamburg — `9.9937,53.5511,13`, `800x500.png`)
 
