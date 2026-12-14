@@ -100,9 +100,26 @@ function Home() {
           />
 
           <div className="relative flex flex-col items-center space-y-6 text-center">
-            <div className="border-fd-border bg-fd-background text-fd-muted-foreground inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-medium">
+            <div className="border-fd-border bg-fd-background text-fd-muted-foreground inline-flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 rounded-full border px-3.5 py-1 text-xs font-medium">
               <span className="size-2 rounded-full bg-sky-500" />
-              Open-source static maps powered by OpenFreeMap &amp; MapLibre GL Native
+              <span>Open-source static maps powered by</span>
+              <a
+                href="https://openfreemap.org/"
+                target="_blank"
+                rel="noreferrer"
+                className="text-fd-foreground decoration-fd-border hover:decoration-fd-foreground underline underline-offset-2 transition-colors"
+              >
+                OpenFreeMap
+              </a>
+              <span>&amp;</span>
+              <a
+                href="https://github.com/maplibre/maplibre-native"
+                target="_blank"
+                rel="noreferrer"
+                className="text-fd-foreground decoration-fd-border hover:decoration-fd-foreground underline underline-offset-2 transition-colors"
+              >
+                MapLibre GL Native
+              </a>
             </div>
 
             <h1 className="text-fd-foreground max-w-3xl text-4xl leading-[1.1] font-bold tracking-tight text-balance sm:text-5xl">
@@ -262,10 +279,36 @@ function Home() {
 
         {/* Footer */}
         <footer className="text-fd-muted-foreground flex flex-col items-center justify-between gap-4 py-10 text-xs sm:flex-row">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-start">
             <span className="text-fd-foreground font-semibold">openmapshot</span>
             <span>·</span>
-            <span>MIT License · Powered by OpenFreeMap &amp; MapLibre GL Native</span>
+            <span>MIT License · Powered by</span>
+            <a
+              href="https://openfreemap.org/"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-fd-foreground decoration-fd-border underline underline-offset-2"
+            >
+              OpenFreeMap
+            </a>
+            <span>(</span>
+            <a
+              href="https://github.com/hyperknot/openfreemap"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-fd-foreground decoration-fd-border underline underline-offset-2"
+            >
+              GitHub
+            </a>
+            <span>) &amp;</span>
+            <a
+              href="https://github.com/maplibre/maplibre-native"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-fd-foreground decoration-fd-border underline underline-offset-2"
+            >
+              MapLibre GL Native
+            </a>
           </div>
           <div className="flex flex-wrap items-center gap-4 font-mono">
             <Link to="/docs" className="hover:text-fd-foreground">

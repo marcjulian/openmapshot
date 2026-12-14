@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import { SplitSection } from './split-section';
 
-export const FAQ_ITEMS = [
+export const FAQ_ITEMS: ReadonlyArray<{ question: string; answer: ReactNode }> = [
   {
     question: 'Does openmapshot require a GPU?',
     answer:
@@ -11,8 +12,30 @@ export const FAQ_ITEMS = [
   },
   {
     question: 'Where do map tiles come from? Can I use my own tile server?',
-    answer:
-      'By default, openmapshot fetches styles and vector tiles from OpenFreeMap (https://tiles.openfreemap.org). Set OPENFREEMAP_BASE_URL to point at your own self-hosted OpenFreeMap or compatible vector tile server.',
+    answer: (
+      <>
+        By default, openmapshot fetches styles and vector tiles from{' '}
+        <a
+          href="https://openfreemap.org/"
+          target="_blank"
+          rel="noreferrer"
+          className="text-fd-foreground decoration-fd-border hover:decoration-fd-foreground underline underline-offset-2"
+        >
+          OpenFreeMap
+        </a>{' '}
+        (<code>https://tiles.openfreemap.org</code>). Set <code>OPENFREEMAP_BASE_URL</code> to point
+        at your own{' '}
+        <a
+          href="https://github.com/hyperknot/openfreemap"
+          target="_blank"
+          rel="noreferrer"
+          className="text-fd-foreground decoration-fd-border hover:decoration-fd-foreground underline underline-offset-2"
+        >
+          self-hosted OpenFreeMap
+        </a>{' '}
+        or compatible vector tile server.
+      </>
+    ),
   },
   {
     question: 'How should I cache rendered images in production?',
@@ -34,7 +57,7 @@ export const FAQ_ITEMS = [
     answer:
       'openmapshot automatically renders a crisp OpenFreeMap © OpenStreetMap badge in the bottom-right corner by default. You can reposition it (bottomleft, topleft, topright) or disable it with attribution=false if you show attribution elsewhere in your UI.',
   },
-] as const;
+];
 
 export function Faq() {
   return (
