@@ -20,6 +20,7 @@
     "test": "pnpm -r test"
   },
   "devDependencies": {
+    "@tanstack/oracles": "0.0.7",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0"
   },
