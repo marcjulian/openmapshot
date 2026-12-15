@@ -23,7 +23,8 @@ allowBuilds:
   workerd: true
 permissions:
   '@tanstack/oracles':
-    skills: [oracles-design, oracles-evaluate-review, oracles-explore, oracles-review, oracles-setup]
+    skills:
+      [oracles-design, oracles-evaluate-review, oracles-explore, oracles-review, oracles-setup]
   '@tanstack/react-router':
     skills: false
   '@tanstack/react-start':

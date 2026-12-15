@@ -5,25 +5,16 @@ function squaredSegmentDistance(
   start: CoordinatePair,
   end: CoordinatePair,
 ): number {
-  let x = start[0];
-  let y = start[1];
-  let dx = end[0] - x;
-  let dy = end[1] - y;
-
-  if (dx !== 0 || dy !== 0) {
-    const t = ((point[0] - x) * dx + (point[1] - y) * dy) / (dx * dx + dy * dy);
-    if (t > 1) {
-      x = end[0];
-      y = end[1];
-    } else if (t > 0) {
-      x += dx * t;
-      y += dy * t;
-    }
-  }
-
-  dx = point[0] - x;
-  dy = point[1] - y;
-  return dx * dx + dy * dy;
+  const dx = end[0] - start[0];
+  const dy = end[1] - start[1];
+  const lenSq = dx * dx + dy * dy;
+  const t =
+    lenSq === 0
+      ? 0
+      : Math.max(0, Math.min(1, ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / lenSq));
+  const px = point[0] - (start[0] + dx * t);
+  const py = point[1] - (start[1] + dy * t);
+  return px * px + py * py;
 }
 
 /**

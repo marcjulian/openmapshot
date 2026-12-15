@@ -17,10 +17,12 @@
     "lint:fix": "oxlint --fix .",
     "fmt": "oxfmt .",
     "fmt:check": "oxfmt --check .",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "test:oracles": "pnpm --filter @openmapshot/client test:oracles"
   },
   "devDependencies": {
     "@tanstack/oracles": "0.0.7",
+    "fast-check": "4.11.0",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0"
   },

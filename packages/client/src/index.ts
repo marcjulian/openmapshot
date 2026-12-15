@@ -188,17 +188,88 @@ const DEFAULT_HEIGHT = 600;
 const DEFAULT_PADDING = 40;
 const MAX_MARKERS = 50;
 const MAX_PATHS = 20;
+const MAX_LAT = 85.0511;
 const MIN_PATH_WIDTH = 1;
 const MAX_PATH_WIDTH = 20;
 const MAX_URL_LENGTH = 8192;
 const AUTO_SIMPLIFY_TOLERANCES = [1e-5, 5e-5, 1e-4, 5e-4, 1e-3, 5e-3, 1e-2] as const;
+
+function formatDecimal(value: number): string {
+  const raw = String(value);
+  const expIdx = raw.indexOf('e');
+  if (expIdx === -1) {
+    return raw;
+  }
+  const sign = raw.startsWith('-') ? '-' : '';
+  const mantissa = raw.slice(sign.length, expIdx);
+  const exp = Number(raw.slice(expIdx + 1));
+  const dotIdx = mantissa.indexOf('.');
+  const digits = dotIdx === -1 ? mantissa : mantissa.slice(0, dotIdx) + mantissa.slice(dotIdx + 1);
+  return `${sign}0.${'0'.repeat(-exp - 1)}${digits}`;
+}
+
+function readPolylineDelta(
+  encoded: string,
+  state: { cursor: number },
+  idx: number,
+  axis: 'latitude' | 'longitude',
+): number {
+  let shift = 0;
+  let result = 0;
+  let byte: number;
+  do {
+    if (state.cursor >= encoded.length) {
+      throw new RangeError(`paths[${idx}].encoded is truncated while reading ${axis}`);
+    }
+    byte = encoded.charCodeAt(state.cursor++) - 63;
+    if (byte < 0 || byte > 63) {
+      throw new RangeError(`paths[${idx}].encoded contains an invalid polyline character`);
+    }
+    result |= (byte & 0x1f) << shift;
+    shift += 5;
+    if (shift > 30) {
+      throw new RangeError(`paths[${idx}].encoded overflowed while decoding ${axis}`);
+    }
+  } while (byte >= 0x20);
+  return result & 1 ? ~(result >> 1) : result >> 1;
+}
+
+function validateEncodedPolyline(encoded: string, idx: number): void {
+  if (!encoded) {
+    throw new RangeError(`paths[${idx}].encoded must not be empty`);
+  }
+
+  const state = { cursor: 0 };
+  let lat = 0;
+  let lon = 0;
+  let count = 0;
+
+  while (state.cursor < encoded.length) {
+    lat += readPolylineDelta(encoded, state, idx, 'latitude');
+    lon += readPolylineDelta(encoded, state, idx, 'longitude');
+
+    const decodedLat = lat / 1e5;
+    const decodedLon = lon / 1e5;
+    if (decodedLon < -180 || decodedLon > 180 || decodedLat < -MAX_LAT || decodedLat > MAX_LAT) {
+      throw new RangeError(
+        `paths[${idx}].encoded contains out-of-bounds coordinate [${decodedLon}, ${decodedLat}]`,
+      );
+    }
+
+    count += 1;
+  }
+
+  if (count < 2) {
+    throw new RangeError(`paths[${idx}].encoded must contain at least 2 points`);
+  }
+}
 
 interface ValidatedPath {
   styleTokens: string[];
   lonLatCoords?: CoordinatePair[];
   rawCoords?: readonly Position[];
   encoded?: string;
-  encode: boolean;
+  encode?: boolean;
   simplifyTolerance?: number;
 }
 
@@ -335,7 +406,7 @@ function serializeMarkers(markers: readonly MarkerOption[] | undefined, latlng: 
       }
     }
 
-    const parts: string[] = [`${first}`, `${second}`];
+    const parts: string[] = [formatDecimal(first), formatDecimal(second)];
 
     if (marker.color !== undefined) {
       parts.push(`color:${normalizeMarkerColor(`markers[${idx}].color`, marker.color)}`);
@@ -405,7 +476,7 @@ function validatePaths(paths: readonly PathOption[] | undefined, latlng: boolean
 
     if (path.width !== undefined) {
       assertRange(`paths[${idx}].width`, path.width, MIN_PATH_WIDTH, MAX_PATH_WIDTH);
-      styleTokens.push(`width:${path.width}`);
+      styleTokens.push(`width:${formatDecimal(path.width)}`);
     }
 
     if (path.fill !== undefined) {
@@ -425,11 +496,9 @@ function validatePaths(paths: readonly PathOption[] | undefined, latlng: boolean
     }
 
     if (hasEncoded) {
-      const encoded = path.encoded!;
-      if (!encoded.trim()) {
-        throw new RangeError(`paths[${idx}].encoded must not be empty`);
-      }
-      return { styleTokens, encoded, encode: true };
+      const encoded = path.encoded!.trim();
+      validateEncodedPolyline(encoded, idx);
+      return { styleTokens, encoded };
     }
 
     const coordinates = path.coordinates!;
@@ -457,6 +526,7 @@ function validatePaths(paths: readonly PathOption[] | undefined, latlng: boolean
 
 function serializeValidatedPaths(
   paths: readonly ValidatedPath[],
+  latlng: boolean,
   overrideTolerance?: number,
   forceEncode = false,
 ): string[] {
@@ -476,8 +546,14 @@ function serializeValidatedPaths(
 
     const rawPoints =
       tolerance > 0
-        ? simplifyPath(path.lonLatCoords!, tolerance).map(([lon, lat]) => `${lon},${lat}`)
-        : path.rawCoords!.map(([first, second]) => `${first},${second}`);
+        ? simplifyPath(path.lonLatCoords!, tolerance).map(([lon, lat]) =>
+            latlng
+              ? `${formatDecimal(lat)},${formatDecimal(lon)}`
+              : `${formatDecimal(lon)},${formatDecimal(lat)}`,
+          )
+        : path.rawCoords!.map(
+            ([first, second]) => `${formatDecimal(first)},${formatDecimal(second)}`,
+          );
 
     return [...path.styleTokens, ...rawPoints].join('|');
   });
@@ -487,7 +563,7 @@ function normalizePadding(
   padding: PaddingOption | undefined,
   width: number,
   height: number,
-): string | null {
+): string | undefined {
   let top: number;
   let right: number;
   let bottom: number;
@@ -524,17 +600,8 @@ function normalizePadding(
     );
   }
 
-  if (
-    top === DEFAULT_PADDING &&
-    right === DEFAULT_PADDING &&
-    bottom === DEFAULT_PADDING &&
-    left === DEFAULT_PADDING
-  ) {
-    return null;
-  }
-
   if (top === right && right === bottom && bottom === left) {
-    return String(top);
+    return top === DEFAULT_PADDING ? undefined : String(top);
   }
 
   return `${top},${right},${bottom},${left}`;
@@ -550,7 +617,7 @@ function formatStaticUrl(params: {
   format: ImageFormat;
   latlng: boolean;
   attribution: AttributionOption;
-  paddingParam?: string | null;
+  paddingParam?: string;
   markerColorParam?: string;
   markerParams: string[];
   pathParams: string[];
@@ -565,7 +632,7 @@ function formatStaticUrl(params: {
   if (params.attribution !== DEFAULT_ATTRIBUTION) {
     search.set('attribution', String(params.attribution));
   }
-  if (params.paddingParam !== undefined && params.paddingParam !== null) {
+  if (params.paddingParam !== undefined) {
     search.set('padding', params.paddingParam);
   }
   if (params.markerColorParam !== undefined) {
@@ -594,14 +661,14 @@ function buildStaticUrl(params: {
   format: ImageFormat;
   latlng: boolean;
   attribution: AttributionOption;
-  paddingParam?: string | null;
+  paddingParam?: string;
   markerColorParam?: string;
   markerParams: string[];
   validatedPaths: readonly ValidatedPath[];
 }): string {
   let url = formatStaticUrl({
     ...params,
-    pathParams: serializeValidatedPaths(params.validatedPaths),
+    pathParams: serializeValidatedPaths(params.validatedPaths, params.latlng),
   });
 
   if (url.length <= MAX_URL_LENGTH) {
@@ -613,7 +680,7 @@ function buildStaticUrl(params: {
     // First retry forcing polyline encoding (in case raw coords exceeded 8 KB)
     url = formatStaticUrl({
       ...params,
-      pathParams: serializeValidatedPaths(params.validatedPaths, undefined, true),
+      pathParams: serializeValidatedPaths(params.validatedPaths, params.latlng, undefined, true),
     });
     if (url.length <= MAX_URL_LENGTH) {
       return url;
@@ -623,7 +690,7 @@ function buildStaticUrl(params: {
     for (const tolerance of AUTO_SIMPLIFY_TOLERANCES) {
       url = formatStaticUrl({
         ...params,
-        pathParams: serializeValidatedPaths(params.validatedPaths, tolerance, true),
+        pathParams: serializeValidatedPaths(params.validatedPaths, params.latlng, tolerance, true),
       });
       if (url.length <= MAX_URL_LENGTH) {
         return url;
@@ -654,11 +721,12 @@ function validateCommonOptions(options: BaseStaticMapOptions & StandaloneBaseOpt
   assertIntRange('width', width, MIN_DIMENSION, maxDimension);
   assertIntRange('height', height, MIN_DIMENSION, maxDimension);
 
-  const markerColorParam =
+  const normalizedMarkerColor =
     options.markerColor !== undefined
       ? normalizeMarkerColor('markerColor', options.markerColor)
       : undefined;
   const markerParams = serializeMarkers(options.markers, latlng);
+  const markerColorParam = markerParams.length > 0 ? normalizedMarkerColor : undefined;
   const validatedPaths = validatePaths(options.paths, latlng);
 
   return {
@@ -696,8 +764,8 @@ export function centered(position: Position, zoom: number, options: CenteredOpti
 
   const positionSegment =
     bearing === 0 && pitch === 0
-      ? `${first},${second},${zoom}`
-      : `${first},${second},${zoom},${bearing},${pitch}`;
+      ? `${formatDecimal(first)},${formatDecimal(second)},${formatDecimal(zoom)}`
+      : `${formatDecimal(first)},${formatDecimal(second)},${formatDecimal(zoom)},${formatDecimal(bearing)},${formatDecimal(pitch)}`;
 
   return buildStaticUrl({ ...common, positionSegment });
 }
@@ -729,7 +797,7 @@ export function bounded(bounds: Bounds, options: BoundedOptions): string {
 
   return buildStaticUrl({
     ...common,
-    positionSegment: `${a},${b},${c},${d}`,
+    positionSegment: `${formatDecimal(a)},${formatDecimal(b)},${formatDecimal(c)},${formatDecimal(d)}`,
     paddingParam,
   });
 }
@@ -739,6 +807,9 @@ export function bounded(bounds: Bounds, options: BoundedOptions): string {
  */
 export function automatic(options: AutomaticOptions): string {
   const common = validateCommonOptions(options);
+  if (common.markerParams.length === 0 && common.validatedPaths.length === 0) {
+    throw new RangeError('automatic() requires at least one marker or path');
+  }
   const paddingParam = normalizePadding(options.padding, common.width, common.height);
 
   return buildStaticUrl({
@@ -768,8 +839,7 @@ export function createOpenMapShot(options: OpenMapShotClientOptions): OpenMapSho
   assertIntRange('maxDimension', maxDimension, MIN_DIMENSION, Number.MAX_SAFE_INTEGER);
 
   const withDefaults = <T extends BaseStaticMapOptions>(callOptions: T) => {
-    const hasMarkers = Boolean(callOptions.markers && callOptions.markers.length > 0);
-    const markerColor = callOptions.markerColor ?? (hasMarkers ? defaultMarkerColor : undefined);
+    const markerColor = callOptions.markerColor ?? defaultMarkerColor;
 
     return {
       ...callOptions,

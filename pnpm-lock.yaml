@@ -203,6 +203,9 @@ importers:
       '@tanstack/oracles':
         specifier: 0.0.7
         version: 0.0.7(fast-check@4.11.0)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
+      fast-check:
+        specifier: 4.11.0
+        version: 4.11.0
       oxfmt:
         specifier: 0.82.0
         version: 0.82.0
