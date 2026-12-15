@@ -3,6 +3,7 @@ import { createGetUrl } from 'fumadocs-core/source';
 export const appName = 'OpenMapShot';
 export const docsRoute = '/docs';
 export const docsImageRoute = '/og/docs';
+export const landingImageRoute = '/og/image.webp';
 
 export const gitConfig = {
   user: 'marcjulian',

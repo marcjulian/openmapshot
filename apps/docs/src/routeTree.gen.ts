@@ -19,6 +19,7 @@ import { Route as DocsIndexRouteImport } from './routes/docs/index'
 import { Route as DocsSplatRouteImport } from './routes/docs/$'
 import { Route as DocsChar123Char125DotmdRouteImport } from './routes/docs/{$}[.]md'
 import { Route as DocsChar123Char125DottxtRouteImport } from './routes/docs/{$}[.]txt'
+import { Route as OgImageDotwebpRouteImport } from './routes/og/image[.]webp'
 import { Route as OgDocsSplatRouteImport } from './routes/og/docs/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -72,6 +73,11 @@ const DocsChar123Char125DottxtRoute =
     path: '/{$}.txt',
     getParentRoute: () => DocsRouteRoute,
   } as any)
+const OgImageDotwebpRoute = OgImageDotwebpRouteImport.update({
+  id: '/og/image.webp',
+  path: '/og/image.webp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OgDocsSplatRoute = OgDocsSplatRouteImport.update({
   id: '/og/docs/$',
   path: '/og/docs/$',
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/docs/$': typeof DocsSplatRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
   '/docs/{$}.txt': typeof DocsChar123Char125DottxtRoute
+  '/og/image.webp': typeof OgImageDotwebpRoute
   '/docs/': typeof DocsIndexRoute
   '/og/docs/$': typeof OgDocsSplatRoute
 }
@@ -100,6 +107,7 @@ export interface FileRoutesByTo {
   '/docs/$': typeof DocsSplatRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
   '/docs/{$}.txt': typeof DocsChar123Char125DottxtRoute
+  '/og/image.webp': typeof OgImageDotwebpRoute
   '/docs': typeof DocsIndexRoute
   '/og/docs/$': typeof OgDocsSplatRoute
 }
@@ -114,6 +122,7 @@ export interface FileRoutesById {
   '/docs/$': typeof DocsSplatRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
   '/docs/{$}.txt': typeof DocsChar123Char125DottxtRoute
+  '/og/image.webp': typeof OgImageDotwebpRoute
   '/docs/': typeof DocsIndexRoute
   '/og/docs/$': typeof OgDocsSplatRoute
 }
@@ -129,6 +138,7 @@ export interface FileRouteTypes {
     | '/docs/$'
     | '/docs/{$}.md'
     | '/docs/{$}.txt'
+    | '/og/image.webp'
     | '/docs/'
     | '/og/docs/$'
   fileRoutesByTo: FileRoutesByTo
@@ -141,6 +151,7 @@ export interface FileRouteTypes {
     | '/docs/$'
     | '/docs/{$}.md'
     | '/docs/{$}.txt'
+    | '/og/image.webp'
     | '/docs'
     | '/og/docs/$'
   id:
@@ -154,6 +165,7 @@ export interface FileRouteTypes {
     | '/docs/$'
     | '/docs/{$}.md'
     | '/docs/{$}.txt'
+    | '/og/image.webp'
     | '/docs/'
     | '/og/docs/$'
   fileRoutesById: FileRoutesById
@@ -165,6 +177,7 @@ export interface RootRouteChildren {
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   Char123Char125DotmdRoute: typeof Char123Char125DotmdRoute
   ApiSearchRoute: typeof ApiSearchRoute
+  OgImageDotwebpRoute: typeof OgImageDotwebpRoute
   OgDocsSplatRoute: typeof OgDocsSplatRoute
 }
 
@@ -240,6 +253,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsChar123Char125DottxtRouteImport
       parentRoute: typeof DocsRouteRoute
     }
+    '/og/image.webp': {
+      id: '/og/image.webp'
+      path: '/og/image.webp'
+      fullPath: '/og/image.webp'
+      preLoaderRoute: typeof OgImageDotwebpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/og/docs/$': {
       id: '/og/docs/$'
       path: '/og/docs/$'
@@ -275,6 +295,7 @@ const rootRouteChildren: RootRouteChildren = {
   LlmsDottxtRoute: LlmsDottxtRoute,
   Char123Char125DotmdRoute: Char123Char125DotmdRoute,
   ApiSearchRoute: ApiSearchRoute,
+  OgImageDotwebpRoute: OgImageDotwebpRoute,
   OgDocsSplatRoute: OgDocsSplatRoute,
 }
 export const routeTree = rootRouteImport

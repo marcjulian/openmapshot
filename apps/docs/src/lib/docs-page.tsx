@@ -6,11 +6,11 @@ import {
   DocsPage,
   DocsTitle,
   MarkdownCopyButton,
-  ViewOptionsPopover,
 } from 'fumadocs-ui/layouts/docs/page';
 import { Suspense, use } from 'react';
 
 import { useMDXComponents } from '@/components/mdx';
+import { ViewOptionsPopover } from '@/components/page-actions';
 import { getPageImageUrl, gitConfig } from '@/lib/shared';
 import { docsClient, source } from '@/lib/source';
 
@@ -46,16 +46,25 @@ export async function preloadDocsPage(slugs: string[]) {
 }
 
 export function getDocsHead(loaderData?: DocsLoaderData) {
+  if (!loaderData) return { meta: [] };
+
+  const title = `${loaderData.title} — OpenMapShot`;
+
   return {
-    meta: loaderData
-      ? [
-          { title: `${loaderData.title} — OpenMapShot` },
-          ...(loaderData.description
-            ? [{ name: 'description', content: loaderData.description }]
-            : []),
-          { property: 'og:image', content: loaderData.imageUrl },
-        ]
-      : [],
+    meta: [
+      { title },
+      ...(loaderData.description
+        ? [
+            { name: 'description', content: loaderData.description },
+            { property: 'og:description', content: loaderData.description },
+            { name: 'twitter:description', content: loaderData.description },
+          ]
+        : []),
+      { property: 'og:title', content: title },
+      { property: 'og:image', content: loaderData.imageUrl },
+      { name: 'twitter:title', content: title },
+      { name: 'twitter:image', content: loaderData.imageUrl },
+    ],
   };
 }
 
