@@ -28,13 +28,13 @@
     "takumi-js": "2.23.2"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.5",
-    "@types/mdx": "^2.0.14",
-    "@types/node": "26.6.12",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/mdx": "2.0.14",
+    "@types/node": "catalog:",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
-    "nitro": "3.0.261211-rc",
+    "nitro": "catalog:",
     "tailwindcss": "4.3.5",
     "typescript": "catalog:",
     "vite": "8.4.3",
