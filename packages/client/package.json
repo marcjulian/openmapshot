@@ -1,7 +1,7 @@
 {
   "name": "@openmapshot/client",
   "version": "0.2.0",
-  "description": "Lightweight TypeScript client for building openmapshot static map image URLs",
+  "description": "Lightweight TypeScript client for building OpenMapShot static map image URLs",
   "keywords": [
     "maplibre",
     "maps",

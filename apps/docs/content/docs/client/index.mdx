@@ -1,0 +1,91 @@
+---
+title: '@openmapshot/client'
+description: Zero-dependency TypeScript URL builder for OpenMapShot static map images.
+icon: Terminal
+---
+
+`@openmapshot/client` is a lightweight, zero-dependency TypeScript library for constructing typed `GET /v1/static` URLs against your self-hosted OpenMapShot server.
+
+## Installation
+
+```bash
+npm install @openmapshot/client
+# or
+pnpm add @openmapshot/client
+```
+
+## Bound Client (`createOpenMapShot`)
+
+Create a reusable client bound to your OpenMapShot domain:
+
+```ts
+import { MapStyle, createOpenMapShot } from '@openmapshot/client';
+
+const openmapshot = createOpenMapShot({
+  baseUrl: 'https://maps.example.com',
+});
+
+// 1. Center + zoom
+const centerUrl = openmapshot.centered([9.9937, 53.5511], 13, {
+  style: MapStyle.LIBERTY,
+  width: 800,
+  height: 500,
+  hiDPI: true,
+  format: 'webp',
+  bearing: 20,
+  pitch: 30,
+  attribution: 'bottomright',
+});
+
+// 2. Bounding box with padding
+const bboxUrl = openmapshot.bounded([9.85, 53.48, 10.12, 53.62], {
+  style: MapStyle.POSITRON,
+  padding: [20, 40, 20, 40],
+});
+
+// 3. Auto-fit overlays (markers + paths)
+const autoUrl = openmapshot.automatic({
+  style: MapStyle.BRIGHT,
+  padding: 60,
+  markers: [
+    { position: [9.9699, 53.5459], color: 'green', label: 'S' },
+    { position: [10.0069, 53.553], shape: 'circle', color: 'white', fg: '2563eb', icon: 'coffee' },
+  ],
+  paths: [
+    {
+      coordinates: [
+        [9.9699, 53.5459],
+        [9.9841, 53.5413],
+        [9.9924, 53.5503],
+        [10.0069, 53.553],
+      ],
+      stroke: '2563eb',
+      width: 4,
+    },
+  ],
+});
+```
+
+## Standalone Helpers
+
+If you prefer not to instantiate a client, pass `baseUrl` directly to `centered`, `bounded`, or `automatic`:
+
+```ts
+import { automatic, bounded, centered } from '@openmapshot/client';
+
+const url = centered([9.9937, 53.5511], 13, {
+  baseUrl: 'https://maps.example.com',
+  style: 'fiord',
+  format: 'avif',
+});
+
+const bboxUrl = bounded([9.85, 53.48, 10.12, 53.62], {
+  baseUrl: 'https://maps.example.com',
+  padding: 20,
+});
+
+const autoUrl = automatic({
+  baseUrl: 'https://maps.example.com',
+  markers: [{ position: [9.9937, 53.5511], icon: 'landmark' }],
+});
+```

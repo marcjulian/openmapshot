@@ -1,0 +1,115 @@
+---
+title: Client Examples
+description: Common patterns for markers, routes, retina images, and React embeds using @openmapshot/client.
+icon: Code
+---
+
+## Markers with Custom Shapes & Icons
+
+```ts
+import { MapStyle, createOpenMapShot } from '@openmapshot/client';
+
+const maps = createOpenMapShot({ baseUrl: 'https://maps.example.com' });
+
+const url = maps.automatic({
+  style: MapStyle.LIBERTY,
+  width: 800,
+  height: 500,
+  padding: 65,
+  markers: [
+    {
+      position: [9.9924, 53.5503],
+      shape: 'pin',
+      color: '111827',
+      fg: 'facc15',
+      size: 'lg',
+      icon: 'landmark',
+    },
+    {
+      position: [9.9978, 53.5446],
+      shape: 'circle',
+      color: 'white',
+      fg: '92400e',
+      size: 'lg',
+      icon: 'coffee',
+    },
+    {
+      position: [9.9841, 53.5413],
+      shape: 'none',
+      color: 'e11d48',
+      size: 'lg',
+      icon: 'heart',
+      anchor: 'bottom',
+    },
+  ],
+});
+```
+
+## Route + Filled Polygon (Automatic Polyline Encoding)
+
+`@openmapshot/client` automatically encodes coordinate paths using Google Encoded Polyline (`enc:`) and applies Ramer-Douglas-Peucker simplification when helpful to keep URLs compact:
+
+```ts
+const routeUrl = maps.automatic({
+  style: MapStyle.LIBERTY,
+  padding: 55,
+  paths: [
+    {
+      coordinates: [
+        [9.9699, 53.5459],
+        [9.9841, 53.5413],
+        [9.9978, 53.5446],
+        [9.9924, 53.5503],
+        [10.0069, 53.553],
+      ],
+      stroke: '2563eb',
+      width: 4,
+    },
+    {
+      coordinates: [
+        [9.99315, 53.55758],
+        [9.99744, 53.55691],
+        [10.00082, 53.55562],
+        [9.99744, 53.55335],
+        [9.99315, 53.55758],
+      ],
+      stroke: '16a34a',
+      width: 2,
+      fill: '16a34a33',
+    },
+  ],
+  markers: [
+    { position: [9.9699, 53.5459], color: '16a34a', label: 'S' },
+    { position: [10.0069, 53.553], color: 'ef4444', label: 'E' },
+  ],
+});
+```
+
+## Responsive `<img>` with `srcSet`
+
+```tsx
+const src1x = maps.centered([9.9937, 53.5511], 13, {
+  width: 800,
+  height: 500,
+  format: 'webp',
+});
+
+const src2x = maps.centered([9.9937, 53.5511], 13, {
+  width: 800,
+  height: 500,
+  hiDPI: true,
+  format: 'webp',
+});
+
+export function HamburgMap() {
+  return (
+    <img
+      src={src1x}
+      srcSet={`${src1x} 1x, ${src2x} 2x`}
+      width={800}
+      height={500}
+      alt="Static map of Hamburg"
+    />
+  );
+}
+```

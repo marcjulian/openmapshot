@@ -1,0 +1,37 @@
+---
+title: AI Agents & Markdown
+description: One-click coding agent prompt, llms.txt manifests, OpenAPI 3.1 schema, and per-page Markdown endpoints.
+icon: Bot
+---
+
+This documentation site exposes clean, processed Markdown and OpenAPI contracts designed for coding agents, LLMs, and automated tooling.
+
+## Copy Agent Prompt
+
+Paste this prompt into Claude Code, Codex, Cursor, or OpenCode to integrate OpenMapShot into your repository automatically:
+
+<div className="not-prose my-4">
+  <CopyAgentPromptButton />
+</div>
+
+## Available Endpoints
+
+| Endpoint                           | Description                                                                                                    |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| [`/llms.txt`](/llms.txt)           | Index of every documentation page with direct Markdown links                                                   |
+| [`/llms-full.txt`](/llms-full.txt) | Single concatenated Markdown document containing the entire docs site                                          |
+| [`/openapi.json`](/openapi.json)   | Machine-readable OpenAPI 3.1.0 schema (also served live by `@openmapshot/server`)                              |
+| `/docs/<slug>.md`                  | Processed Markdown for any individual page (e.g. [`/docs/api/get-static-map.md`](/docs/api/get-static-map.md)) |
+| `/docs.md`                         | Processed Markdown for the docs index page                                                                     |
+
+## Content Negotiation (`Accept: text/markdown`)
+
+When deployed with a server or edge runtime (such as Cloudflare Workers), sending `Accept: text/markdown` to any `/docs/*` route automatically redirects to its `.md` counterpart with `Vary: Accept`:
+
+```bash
+curl -L -H "Accept: text/markdown" https://your-docs-domain.example/docs/api/get-static-map
+```
+
+## In-Page Copy Actions
+
+Every documentation page includes **Copy Markdown** and **Open in AI** controls right below the page title so you can copy clean Markdown or open the page directly in your preferred assistant.

@@ -1,0 +1,59 @@
+---
+title: GET /v1/static
+description: Render a static map image directly from a cacheable URL with path and query parameters.
+icon: Image
+---
+
+```http
+GET /v1/static/:style/:position/:size
+```
+
+Ideal for `<img src="..." />` embeds, social previews, emails, and CDN caching. Responses include `Content-Type` (`image/png`, `image/webp`, `image/jpeg`, or `image/avif`) and:
+
+```http
+Cache-Control: public, max-age=86400, immutable
+```
+
+## Path Parameters
+
+| Parameter  | Format                                                                                     | Constraints                                                                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `style`    | OpenFreeMap style name                                                                     | `liberty`, `bright`, `positron`, `dark`, `fiord`                                                                                                                                                |
+| `position` | `{lon},{lat},{zoom}[,{bearing},{pitch}]`, `{minLon},{minLat},{maxLon},{maxLat}`, or `auto` | Center (`lon`: `-180..180`, `lat`: `-85.0511..85.0511`, `zoom`: `0..20`, `bearing`: `0..360`, `pitch`: `0..60`), bounding box (`minLon < maxLon`, `minLat < maxLat`), or `auto` (fits overlays) |
+| `size`     | `{width}x{height}[@2x].{format}`                                                           | `width`, `height`: `64..MAX_DIMENSION` (default `2048`), optional `@2x` retina scale, `format`: `png`, `webp`, `jpg`/`jpeg`, `avif`                                                             |
+
+## Query Parameters
+
+| Parameter      | Values                                                                                               | Default       | Description                                                                                                                                                                                                  |
+| -------------- | ---------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `latlng`       | `true` \| `false`                                                                                    | `false`       | Interpret `position` coordinates as `lat,lon` instead of `lon,lat`                                                                                                                                           |
+| `attribution`  | `bottomright` \| `bottomleft` \| `topleft` \| `topright` \| `false`                                  | `bottomright` | Corner for the `OpenFreeMap © OpenStreetMap` attribution badge, or `false` to disable                                                                                                                        |
+| `padding`      | `{all}` or `{top},{right},{bottom},{left}` (px, `>= 0`)                                              | `40`          | Padding applied when fitting `bbox` or `auto` viewports                                                                                                                                                      |
+| `marker_color` | 6-char hex without `#` or named color (`red`, `blue`, `green`, `orange`, `purple`, `black`, `white`) | `ef4444`      | Default color for markers without `color:...` (overridden per marker; configurable via `DEFAULT_MARKER_COLOR`)                                                                                               |
+| `marker`       | Repeatable: `{lon},{lat}[,color:...,fg:...,size:...,shape:...,anchor:...,label:...\|icon:...]`       | `[]`          | Up to 50 markers: 6-char hex or named `color` and optional `fg`, `size` (`xs`/`dot`, `sm`, `md`, `lg`), `shape` (`pin`, `circle`, `none`), `anchor` (`bottom`, `center`), 1–2 char `label`, or Lucide `icon` |
+| `path`         | Repeatable: `[stroke:...,width:...,fill:...]lon1,lat1\|lon2,lat2\|...` or `...\|enc:<polyline>`      | `[]`          | Up to 20 paths/polygons: 6/8-char hex or named `stroke`/`fill`, `width` (`1..20`), raw coords or Google Encoded Polyline (`enc:`)                                                                            |
+
+## Examples
+
+### Center + Zoom
+
+```bash
+curl -fsS "http://localhost:3000/v1/static/liberty/9.9937,53.5511,13/800x500.png" \
+  -o hamburg-liberty.png
+```
+
+### Retina `@2x` WebP with Bearing and Pitch
+
+```bash
+curl -fsS "http://localhost:3000/v1/static/bright/9.9937,53.5511,13,20,30/400x250@2x.webp" \
+  -o hamburg-bright.webp
+```
+
+### Bounding Box with Asymmetric Padding
+
+```bash
+curl -fsS "http://localhost:3000/v1/static/positron/9.85,53.48,10.12,53.62/800x600.png?padding=20,40,20,40" \
+  -o hamburg-bbox.png
+```
+
+See [Markers & Paths](/docs/api/markers-and-paths) for full overlay syntax and rendered previews.

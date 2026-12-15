@@ -1,0 +1,161 @@
+---
+title: Map Ecosystem
+description: Complementary open-source tools for vector tiles, geocoding, routing, interactive web maps, and style editing that pair well with OpenMapShot.
+icon: Compass
+---
+
+OpenMapShot focuses on one job: fast, self-hosted static map images. These open-source projects cover the rest of a self-hosted mapping stack, from vector tiles and address geocoding to turn-by-turn routing and interactive web maps.
+
+## Vector Tiles & Basemaps
+
+Pair any custom tile server with OpenMapShot by pointing `OPENFREEMAP_BASE_URL` to your own host.
+
+<Cards>
+  <Card
+    icon={<EcosystemIcon name="openfreemap" />}
+    title="OpenFreeMap"
+    href="https://openfreemap.org/"
+    description="Free, self-hostable OpenStreetMap vector tiles and MapLibre styles. Default tile source for OpenMapShot."
+  />
+  <Card
+    icon={<EcosystemIcon name="openstreetmap" />}
+    title="OpenStreetMap"
+    href="https://www.openstreetmap.org/"
+    description="Community-maintained open geographic database powering vector tiles, geocoders, and routing engines."
+  />
+  <Card
+    icon={<EcosystemIcon name="protomaps" />}
+    title="Protomaps & PMTiles"
+    href="https://protomaps.com/"
+    description="Single-file cloud-native tile archive format served directly from static object storage like S3 or R2."
+  />
+  <Card
+    icon={<EcosystemIcon name="martin" />}
+    title="Martin"
+    href="https://martin.maplibre.org/"
+    description="High-performance Rust vector tile server supporting PostGIS, PMTiles, and MBTiles sources."
+  />
+  <Card
+    icon={<EcosystemIcon name="tileserver" />}
+    title="TileServer GL"
+    href="https://github.com/maptiler/tileserver-gl"
+    description="Self-hosted vector and raster tile server for MBTiles and PMTiles archives with MapLibre style support."
+  />
+</Cards>
+
+## Geocoding & Place Search
+
+Convert addresses or place names into `[lon, lat]` coordinates to feed into OpenMapShot markers and viewports.
+
+<Cards>
+  <Card
+    icon={<EcosystemIcon name="opengeocode" />}
+    title="OpenGeocode"
+    href="https://opengeocode.com/"
+    description="Lightweight, single-file Rust geocoding engine built on OpenStreetMap and OpenAddresses with autocomplete and typo tolerance."
+  />
+  <Card
+    icon={<EcosystemIcon name="nominatim" />}
+    title="Nominatim"
+    href="https://nominatim.org/"
+    description="Official OpenStreetMap forward and reverse geocoder backed by PostgreSQL/PostGIS."
+  />
+  <Card
+    icon={<EcosystemIcon name="photon" />}
+    title="Photon"
+    href="https://photon.komoot.io/"
+    description="Fast, typo-tolerant search-as-you-type OpenStreetMap geocoder by Komoot built on OpenSearch."
+  />
+  <Card
+    icon={<EcosystemIcon name="pelias" />}
+    title="Pelias"
+    href="https://pelias.io/"
+    description="Modular open-source geocoder combining OpenStreetMap, OpenAddresses, Who's On First, and GeoNames."
+  />
+</Cards>
+
+## Routing & Directions
+
+Generate road, bike, or walking routes whose encoded polylines can be rendered directly via OpenMapShot `path` overlays (`enc:`).
+
+<Cards>
+  <Card
+    icon={<EcosystemIcon name="valhalla" />}
+    title="Valhalla"
+    href="https://valhalla.github.io/valhalla/"
+    description="Open-source multimodal routing engine supporting turn-by-turn directions, isochrones, and map matching."
+  />
+  <Card
+    icon={<EcosystemIcon name="osrm" />}
+    title="OSRM"
+    href="https://project-osrm.org/"
+    description="High-performance C++ routing engine designed for shortest paths and distance matrices on OpenStreetMap."
+  />
+  <Card
+    icon={<EcosystemIcon name="graphhopper" />}
+    title="GraphHopper"
+    href="https://www.graphhopper.com/open-source/"
+    description="Fast open-source Java routing engine with customizable profiles, matrix APIs, and route optimization."
+  />
+</Cards>
+
+## Interactive Web Maps
+
+Use static OpenMapShot thumbnails for feeds, emails, and OG previews, and pair them with an interactive library when users click to pan and zoom.
+
+<Cards>
+  <Card
+    icon={<EcosystemIcon name="maplibre" />}
+    title="MapLibre GL JS"
+    href="https://maplibre.org/maplibre-gl-js/docs/"
+    description="Open-source WebGL vector map renderer sharing the same style spec and engine family as OpenMapShot."
+  />
+  <Card
+    icon={<EcosystemIcon name="leaflet" />}
+    title="Leaflet"
+    href="https://leafletjs.com/"
+    description="Lightweight, battle-tested JavaScript library for mobile-friendly interactive maps with a rich plugin ecosystem."
+  />
+</Cards>
+
+## Map UI Components
+
+Framework-specific, copy-paste UI component collections built on top of MapLibre GL and Tailwind CSS.
+
+<Cards>
+  <Card
+    icon={<EcosystemIcon name="mapcn" />}
+    title="mapcn"
+    href="https://mapcn.dev/"
+    description="Theme-aware, copy-paste React map components built on MapLibre GL and Tailwind CSS in the shadcn/ui style."
+  />
+  <Card
+    icon={<EcosystemIcon name="elbeui" />}
+    title="elbe/ui"
+    href="https://elbe-ui.dev/"
+    description="Open-source Angular UI components and blocks built with Tailwind CSS and spartan/ui, including MapLibre GL map, marker, popup, and control primitives."
+  />
+</Cards>
+
+## Style Design & Geospatial Tools
+
+<Cards>
+  <Card
+    icon={<EcosystemIcon name="maputnik" />}
+    title="Maputnik"
+    href="https://maplibre.org/maputnik/"
+    description="Visual open-source editor for authoring and customizing MapLibre Style Specification JSON files."
+  />
+  <Card
+    icon={<EcosystemIcon name="turf" />}
+    title="Turf.js"
+    href="https://turfjs.org/"
+    description="Modular geospatial analysis in JavaScript/TypeScript for bounding boxes, buffers, simplification, and GeoJSON operations."
+  />
+  <Card
+    icon={<EcosystemIcon name="qgis" />}
+    title="QGIS"
+    href="https://qgis.org/"
+    description="Full-featured open-source desktop GIS for inspecting, editing, and styling vector and raster geospatial datasets."
+  />
+</Cards>

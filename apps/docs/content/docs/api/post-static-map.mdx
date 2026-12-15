@@ -1,0 +1,67 @@
+---
+title: POST /v1/static
+description: Render static map images with large marker and path payloads using JSON.
+icon: Send
+---
+
+```http
+POST /v1/static
+Content-Type: application/json
+```
+
+Use `POST /v1/static` when you need more overlays than fit cleanly in a URL query string. It accepts a JSON body up to **1 MB**, mirrors all `GET` options, and supports higher overlay limits:
+
+- Up to **500** `markers` (vs. 50 in `GET`)
+- Up to **100** `paths` (vs. 20 in `GET`)
+- Hex colors accept an optional leading `#` (e.g. `"#111827"` or `"111827"`)
+
+Responses return the binary image with the matching `Content-Type` header and `Cache-Control: no-store`.
+
+## Request Body Fields
+
+| Field         | Type                                                                                                                             | Notes                                                                                              |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `style`       | `"liberty" \| "bright" \| "positron" \| "dark" \| "fiord"`                                                                       | Required OpenFreeMap style                                                                         |
+| `position`    | `"auto"` \| `{ lon, lat, zoom, bearing?, pitch? }` \| `{ minLon, minLat, maxLon, maxLat }` \| `[minLon, minLat, maxLon, maxLat]` | Viewport definition                                                                                |
+| `width`       | `number`                                                                                                                         | Logical width in px (`64..MAX_DIMENSION`)                                                          |
+| `height`      | `number`                                                                                                                         | Logical height in px (`64..MAX_DIMENSION`)                                                         |
+| `ratio`       | `1 \| 2`                                                                                                                         | Optional scale factor (`2` for retina `@2x`)                                                       |
+| `format`      | `"png" \| "webp" \| "jpg" \| "jpeg" \| "avif"`                                                                                   | Output image format                                                                                |
+| `attribution` | `"bottomright" \| "bottomleft" \| "topleft" \| "topright" \| false`                                                              | Attribution corner or disabled                                                                     |
+| `padding`     | `number` \| `[top, right, bottom, left]`                                                                                         | Auto-fit / bbox padding in px (`>= 0`)                                                             |
+| `markerColor` | `string`                                                                                                                         | Default hex (with or without `#`) or named marker color                                            |
+| `markers`     | `Marker[]`                                                                                                                       | Up to 500 markers (`lon`, `lat`, `color?`, `fg?`, `size?`, `shape?`, `anchor?`, `label?`, `icon?`) |
+| `paths`       | `Path[]`                                                                                                                         | Up to 100 paths (`coordinates` or encoded polyline, `stroke?`, `width?`, `fill?`)                  |
+
+## Example Request
+
+```bash
+curl -fsS -X POST "http://localhost:3000/v1/static" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "style": "liberty",
+    "position": "auto",
+    "width": 800,
+    "height": 500,
+    "format": "webp",
+    "padding": 60,
+    "markers": [
+      { "lon": 9.9924, "lat": 53.5503, "color": "#111827", "fg": "#facc15", "size": "lg", "icon": "landmark" },
+      { "lon": 9.9841, "lat": 53.5413, "shape": "none", "color": "#e11d48", "size": "lg", "icon": "heart", "anchor": "bottom" }
+    ],
+    "paths": [
+      {
+        "coordinates": [
+          [9.9699, 53.5459],
+          [9.9841, 53.5413],
+          [9.9924, 53.5503]
+        ],
+        "stroke": "#2563eb",
+        "width": 4
+      }
+    ]
+  }' \
+  -o hamburg-post.webp
+```
+
+When `API_KEY` is configured on the server, pass `Authorization: Bearer <key>` or `X-API-Key: <key>` for backend calls.

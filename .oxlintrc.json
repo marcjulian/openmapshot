@@ -5,6 +5,9 @@
     "correctness": "error",
     "suspicious": "warn"
   },
+  "rules": {
+    "no-underscore-dangle": ["warn", { "allow": ["_splat"] }]
+  },
   "env": {
     "node": true
   },
@@ -13,6 +16,10 @@
     ".nitro/**",
     "apps/*/.output/**",
     "apps/*/.nitro/**",
+    "apps/*/.source/**",
+    "apps/*/.tanstack/**",
+    "apps/*/.wrangler/**",
+    "apps/*/src/routeTree.gen.ts",
     "packages/*/dist/**",
     "node_modules/**",
     "examples/**"

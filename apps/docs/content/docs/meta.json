@@ -1,0 +1,20 @@
+{
+  "title": "Documentation",
+  "pages": [
+    "index",
+    "quick-start",
+    "styles",
+    "---API Reference---",
+    "api",
+    "---TypeScript Client---",
+    "client",
+    "---Deployment & Ops---",
+    "self-hosting",
+    "configuration",
+    "faq",
+    "---Tools---",
+    "playground",
+    "ai-agents",
+    "ecosystem"
+  ]
+}

@@ -1,0 +1,37 @@
+---
+title: GET /openapi.json
+description: Automatic OpenAPI 3.1.0 schema and interactive Scalar/Swagger UIs powered by Nitro.
+icon: FileCode
+---
+
+```http
+GET /openapi.json
+```
+
+`@openmapshot/server` uses Nitro's built-in OpenAPI generator (`experimental.openAPI` + `defineRouteMeta`) to serve an [OpenAPI 3.1.0](https://spec.openapis.org/oas/v3.1.0) JSON document describing all routes:
+
+- `GET /v1/static/{style}/{position}/{size}`
+- `POST /v1/static`
+- `GET /health`
+- `GET /openapi.json`
+
+## Interactive API Explorers
+
+Nitro also exposes interactive browser UIs alongside `/openapi.json`:
+
+| Endpoint            | Description                                                |
+| ------------------- | ---------------------------------------------------------- |
+| `GET /openapi.json` | OpenAPI 3.1.0 JSON specification                           |
+| `GET /_scalar`      | Interactive [Scalar](https://scalar.com/) API reference UI |
+| `GET /_swagger`     | Interactive Swagger UI                                     |
+
+Like `/health`, these metadata routes are excluded from `ALLOWED_ORIGINS`, `API_KEY`, and `/v1/static` IP rate limits.
+
+## Static Copy on Docs
+
+A static copy of the OpenAPI 3.1.0 specification is also available on this docs site at [`/openapi.json`](/openapi.json) for coding agents and SDK generators:
+
+```bash
+# Inspect paths from your local OpenMapShot server
+curl -fsS "http://localhost:3000/openapi.json" | jq '.paths | keys'
+```

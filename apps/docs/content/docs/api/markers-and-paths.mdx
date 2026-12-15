@@ -1,0 +1,81 @@
+---
+title: Markers & Paths
+description: Customize map pins, shapes, Lucide icons, routes, and filled polygons with auto-fit framing.
+icon: MapPin
+---
+
+OpenMapShot supports repeatable `marker` and `path` overlays on both `GET /v1/static` and `POST /v1/static`. Combine them with `position=auto` and `padding` to automatically fit every overlay inside the frame.
+
+## Markers
+
+Syntax for `GET` query parameters (repeatable up to 50 times):
+
+```text
+marker={lon},{lat}[,color:...,fg:...,size:...,shape:...,anchor:...,label:...|icon:...]
+```
+
+- **`color`:** 6-char hex without `#` or named preset (`red`, `blue`, `green`, `orange`, `purple`, `black`, `white`). Defaults to `marker_color` (or `DEFAULT_MARKER_COLOR`, `ef4444`).
+- **`fg`:** Optional foreground color for labels or icons.
+- **`size`:** `xs` (or `dot`), `sm`, `md` (default), `lg`.
+- **`shape`:** `pin` (default), `circle`, or `none` (bare icon/label without container).
+- **`anchor`:** `bottom` or `center`.
+- **`label` or `icon`:** 1-2 character text label, or any Lucide icon name (e.g. `landmark`, `coffee`, `heart`).
+
+### Multi-Marker Auto-Fit
+
+```bash
+curl -fsS -G "http://localhost:3000/v1/static/liberty/auto/800x500.png" \
+  --data-urlencode "padding=60" \
+  --data-urlencode "marker=9.9924,53.5503,color:red,size:lg,icon:landmark" \
+  --data-urlencode "marker=9.9841,53.5413,color:2563eb,size:md,label:A" \
+  --data-urlencode "marker=9.9978,53.5446,color:16a34a,icon:coffee" \
+  -o hamburg-markers.png
+```
+
+![Hamburg - 5 markers](/images/examples/hamburg-markers-five.webp)
+
+### Shapes (`pin`, `circle`, `none`) & Custom Foreground Colors
+
+```bash
+curl -fsS -G "http://localhost:3000/v1/static/liberty/auto/800x500.png" \
+  --data-urlencode "padding=65" \
+  --data-urlencode "marker=9.9924,53.5503,shape:pin,color:111827,fg:facc15,size:lg,icon:landmark" \
+  --data-urlencode "marker=9.9978,53.5446,shape:circle,color:white,fg:92400e,size:lg,icon:coffee" \
+  --data-urlencode "marker=9.9841,53.5413,shape:none,color:e11d48,size:lg,icon:heart" \
+  -o hamburg-markers-shapes.png
+```
+
+![Hamburg - marker shapes and fg](/images/examples/hamburg-markers-shapes.webp)
+
+### Custom Default Marker Color (`marker_color`)
+
+Set `marker_color` once per request to style all bare coordinate markers, and override individual pins with `color:...`:
+
+![Hamburg - 5 markers custom default color](/images/examples/hamburg-markers-custom-default.webp)
+
+## Paths & Polygons
+
+Syntax for `GET` query parameters (repeatable up to 20 times):
+
+```text
+path=[stroke:...,width:...,fill:...]lon1,lat1|lon2,lat2|...
+path=[stroke:...,width:...,fill:...]enc:<google-encoded-polyline>
+```
+
+- **`stroke`:** 6- or 8-char hex (RGBA) without `#`, or named preset. Defaults to `DEFAULT_PATH_COLOR` (`2563eb`).
+- **`width`:** Stroke width from `1` to `20` px.
+- **`fill`:** Optional 6- or 8-char hex (RGBA) or named preset for closed polygons.
+
+### Route + Filled Polygon + Start/End Markers
+
+```bash
+curl -fsS -G "http://localhost:3000/v1/static/liberty/auto/800x500.png" \
+  --data-urlencode "padding=55" \
+  --data-urlencode "path=stroke:2563eb|width:4|9.9699,53.5459|9.9841,53.5413|9.9978,53.5446|9.9924,53.5503|10.0069,53.5530" \
+  --data-urlencode "path=stroke:16a34a|width:2|fill:16a34a33|9.9931523,53.5575873|9.997442,53.5569182|10.0008211,53.5556228|9.997442,53.5533592|9.9949736,53.5519355|9.9924334,53.5536297|9.9907798,53.5545266|9.9931523,53.5575873" \
+  --data-urlencode "marker=9.9699,53.5459,color:16a34a,label:S" \
+  --data-urlencode "marker=10.0069,53.5530,color:ef4444,label:E" \
+  -o hamburg-path-route.png
+```
+
+![Hamburg - route and polygon paths](/images/examples/hamburg-path-route.webp)

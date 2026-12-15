@@ -1,0 +1,54 @@
+---
+title: Introduction
+description: Fast, self-hosted static map image API with markers, paths, and a zero-dependency TypeScript client, powered by OpenFreeMap.
+icon: BookOpen
+---
+
+**OpenMapShot** is an open-source static map rendering API built with [Nitro](https://nitro.build), [`@maplibre/maplibre-gl-native`](https://github.com/maplibre/maplibre-native), [`sharp`](https://sharp.pixelplumbing.com/), and [OpenFreeMap](https://openfreemap.org/) vector tiles.
+
+Drop a single URL into an `<img>` tag, send a JSON payload via `POST` for large overlays, or construct typed URLs with `@openmapshot/client`.
+
+![Hamburg rendered in liberty style](/images/examples/hamburg-liberty.webp)
+
+## Why OpenMapShot?
+
+- **Self-hosted & open source:** Run a single Docker container with zero per-request tile fees.
+- **5 OpenFreeMap vector styles:** `liberty`, `bright`, `positron`, `dark`, and `fiord`.
+- **Modern image formats:** Output `png`, `webp`, `jpg`/`jpeg`, or `avif` with optional `@2x` retina scaling.
+- **Rich overlays:** Repeatable markers (colors, shapes, labels, Lucide icons) and paths/polygons (raw coordinates or Google Encoded Polylines) with `auto` viewport fitting.
+- **Zero-dependency TypeScript client:** `@openmapshot/client` builds validated static map URLs with automatic polyline encoding and simplification.
+- **Production guardrails:** Built-in origin allowlists, API key auth, IP rate limiting, and bounded concurrent renders.
+
+## Quick Example
+
+```bash
+# Start the server via Docker
+docker run --rm -p 3000:3000 ghcr.io/marcjulian/openmapshot:main
+
+# Render a static PNG map of Hamburg
+curl -fsS "http://localhost:3000/v1/static/liberty/9.9937,53.5511,13/800x500.png" \
+  -o hamburg.png
+```
+
+<Cards>
+  <Card
+    title="Quick Start"
+    href="/docs/quick-start"
+    description="Run OpenMapShot locally or with Docker in under a minute."
+  />
+  <Card
+    title="GET /v1/static"
+    href="/docs/api/get-static-map"
+    description="Full path & query parameter reference for URL-based renders."
+  />
+  <Card
+    title="TypeScript Client"
+    href="/docs/client"
+    description="Build typed static map URLs with @openmapshot/client."
+  />
+  <Card
+    title="Interactive Playground"
+    href="/docs/playground"
+    description="Generate live URLs and TypeScript snippets interactively."
+  />
+</Cards>

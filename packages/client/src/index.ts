@@ -133,7 +133,7 @@ export interface AutomaticStaticMapOptions extends BaseStaticMapOptions {
 }
 
 export interface StandaloneBaseOptions {
-  /** Base URL of your openmapshot instance (e.g. "https://maps.example.com") */
+  /** Base URL of your OpenMapShot instance (e.g. "https://maps.example.com") */
   baseUrl: string;
   /** Maximum allowed logical width/height in px (default: 2048) */
   maxDimension?: number;
@@ -144,7 +144,7 @@ export interface BoundedOptions extends BoundedStaticMapOptions, StandaloneBaseO
 export interface AutomaticOptions extends AutomaticStaticMapOptions, StandaloneBaseOptions {}
 
 export interface OpenMapShotClientOptions {
-  /** Base URL of your openmapshot instance (e.g. "https://maps.example.com") */
+  /** Base URL of your OpenMapShot instance (e.g. "https://maps.example.com") */
   baseUrl: string;
   /** Default OpenFreeMap style when omitted in URL builder calls */
   defaultStyle?: MapStyleName;
@@ -677,7 +677,7 @@ function validateCommonOptions(options: BaseStaticMapOptions & StandaloneBaseOpt
 }
 
 /**
- * Build a centered static map image URL for an openmapshot server.
+ * Build a centered static map image URL for an OpenMapShot server.
  */
 export function centered(position: Position, zoom: number, options: CenteredOptions): string {
   const common = validateCommonOptions(options);
@@ -703,7 +703,7 @@ export function centered(position: Position, zoom: number, options: CenteredOpti
 }
 
 /**
- * Build a bounding-box static map image URL for an openmapshot server.
+ * Build a bounding-box static map image URL for an OpenMapShot server.
  */
 export function bounded(bounds: Bounds, options: BoundedOptions): string {
   const common = validateCommonOptions(options);
@@ -735,7 +735,7 @@ export function bounded(bounds: Bounds, options: BoundedOptions): string {
 }
 
 /**
- * Build an auto-fitted static map image URL for an openmapshot server.
+ * Build an auto-fitted static map image URL for an OpenMapShot server.
  */
 export function automatic(options: AutomaticOptions): string {
   const common = validateCommonOptions(options);
@@ -749,7 +749,7 @@ export function automatic(options: AutomaticOptions): string {
 }
 
 /**
- * Create a typed openmapshot URL builder bound to your server domain.
+ * Create a typed OpenMapShot URL builder bound to your server domain.
  */
 export function createOpenMapShot(options: OpenMapShotClientOptions): OpenMapShotClient {
   const baseUrl = normalizeBaseUrl(options.baseUrl);
