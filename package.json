@@ -12,7 +12,7 @@
     "preview": "pnpm --filter @openmapshot/server preview",
     "preview:docs": "pnpm --filter @openmapshot/docs preview",
     "og:map": "pnpm --filter @openmapshot/docs og:map",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm build:client && pnpm -r typecheck",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
     "fmt": "oxfmt .",
