@@ -23,7 +23,7 @@ const STEPS: readonly WalkthroughStep[] = [
     description:
       'Pull the prebuilt Ubuntu 24.04 + Node 24 + Mesa/Xvfb image. No database, API key, or tile server required.',
     command: `docker run --rm -p 3000:3000 ghcr.io/marcjulian/openmapshot:main`,
-    fileLabel: 'terminal — docker',
+    fileLabel: 'terminal · docker',
     terminalOutput: `$ curl -fsS http://localhost:3000/health
 {"status":"ok"}
 
@@ -83,7 +83,7 @@ const url = maps.automatic({
     { position: [9.9841, 53.5413], shape: 'none', color: 'e11d48', size: 'lg', icon: 'heart' },
   ],
 });`,
-    fileLabel: 'map.ts — @openmapshot/client',
+    fileLabel: 'map.ts · @openmapshot/client',
     previewImage: '/images/examples/hamburg-markers-shapes.webp',
     previewAlt: 'Hamburg markers with pin, circle, and bare icon shapes',
   },
@@ -162,7 +162,7 @@ export function Walkthrough() {
         </div>
       }
     >
-      <p>Walk through the core workflow — from booting the container to typed TypeScript URLs.</p>
+      <p>Walk through the core workflow, from booting the container to typed TypeScript URLs.</p>
 
       <div className="space-y-2 pt-1" role="tablist" aria-label="Quickstart steps">
         {STEPS.map((step, index) => {

@@ -198,7 +198,7 @@ function Home() {
               Five vector styles, markers, and paths in one container.
             </h2>
             <p className="text-fd-muted-foreground text-sm sm:text-base">
-              Everything needed for static map images on your own infrastructure — with a
+              Everything needed for static map images on your own infrastructure, with a
               zero-dependency TypeScript client to build URLs.
             </p>
           </div>

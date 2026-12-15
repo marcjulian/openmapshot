@@ -177,7 +177,7 @@ export function LandingOGTemplate() {
                 color: '#a1a1aa',
               }}
             >
-              PNG, WebP, JPEG, and AVIF maps with markers, Lucide icons, routes, and polygons —
+              PNG, WebP, JPEG, and AVIF maps with markers, Lucide icons, routes, and polygons,
               powered by OpenFreeMap &amp; MapLibre GL Native.
             </div>
           </div>
@@ -508,7 +508,7 @@ export function getDocsSectionLabel(slugs: string[]): string {
   if (first === 'self-hosting' || first === 'configuration' || first === 'faq') {
     return 'Deployment & Ops';
   }
-  if (first === 'playground' || first === 'ai-agents') return 'Tools';
+  if (first === 'playground' || first === 'ai-agents' || first === 'ecosystem') return 'Tools';
   return 'Documentation';
 }
 

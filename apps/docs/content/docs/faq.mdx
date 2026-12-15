@@ -32,9 +32,9 @@ Put a reverse proxy or CDN (Cloudflare, Bunny, Fastly, Caddy, or Nginx) in front
 
 Combine three built-in controls:
 
-1. **`ALLOWED_ORIGINS`** — Restrict browser `<img>` embeds by `Origin` / `Referer` hostname (supports wildcards like `example.com,*.example.com`).
-2. **`API_KEY`** — Authenticate backend server-to-server calls via `Authorization: Bearer <key>` or `X-API-Key: <key>`.
-3. **`RATE_LIMIT_MAX` + `MAX_CONCURRENT_RENDERS`** — Cap per-IP bursts (`429`) and bound concurrent renders (`503`).
+1. **`ALLOWED_ORIGINS`:** Restrict browser `<img>` embeds by `Origin` / `Referer` hostname (supports wildcards like `example.com,*.example.com`).
+2. **`API_KEY`:** Authenticate backend server-to-server calls via `Authorization: Bearer <key>` or `X-API-Key: <key>`.
+3. **`RATE_LIMIT_MAX` + `MAX_CONCURRENT_RENDERS`:** Cap per-IP bursts (`429`) and bound concurrent renders (`503`).
 
 See [Configuration & Security](/docs/configuration) for full details.
 

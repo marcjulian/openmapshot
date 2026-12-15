@@ -21,10 +21,10 @@ pnpm preview:docs
 
 ## AI & Markdown Endpoints
 
-- `/llms.txt` — Page index for LLMs and coding agents
-- `/llms-full.txt` — Consolidated Markdown dump of all docs pages
-- `/docs.md` & `/docs/<slug>.md` — Processed Markdown per page
-- `Accept: text/markdown` — Automatic content negotiation on `/docs/*` routes
+- `/llms.txt`: Page index for LLMs and coding agents
+- `/llms-full.txt`: Consolidated Markdown dump of all docs pages
+- `/docs.md` & `/docs/<slug>.md`: Processed Markdown per page
+- `Accept: text/markdown`: Automatic content negotiation on `/docs/*` routes
 
 ## Deploying to Cloudflare
 

@@ -48,7 +48,7 @@ export async function preloadDocsPage(slugs: string[]) {
 export function getDocsHead(loaderData?: DocsLoaderData) {
   if (!loaderData) return { meta: [] };
 
-  const title = `${loaderData.title} — OpenMapShot`;
+  const title = `${loaderData.title} | OpenMapShot`;
 
   return {
     meta: [

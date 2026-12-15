@@ -14,12 +14,12 @@ Syntax for `GET` query parameters (repeatable up to 50 times):
 marker={lon},{lat}[,color:...,fg:...,size:...,shape:...,anchor:...,label:...|icon:...]
 ```
 
-- **`color`** — 6-char hex without `#` or named preset (`red`, `blue`, `green`, `orange`, `purple`, `black`, `white`). Defaults to `marker_color` (or `DEFAULT_MARKER_COLOR`, `ef4444`).
-- **`fg`** — Optional foreground color for labels or icons.
-- **`size`** — `xs` (or `dot`), `sm`, `md` (default), `lg`.
-- **`shape`** — `pin` (default), `circle`, or `none` (bare icon/label without container).
-- **`anchor`** — `bottom` or `center`.
-- **`label` or `icon`** — 1–2 character text label, or any Lucide icon name (e.g. `landmark`, `coffee`, `heart`).
+- **`color`:** 6-char hex without `#` or named preset (`red`, `blue`, `green`, `orange`, `purple`, `black`, `white`). Defaults to `marker_color` (or `DEFAULT_MARKER_COLOR`, `ef4444`).
+- **`fg`:** Optional foreground color for labels or icons.
+- **`size`:** `xs` (or `dot`), `sm`, `md` (default), `lg`.
+- **`shape`:** `pin` (default), `circle`, or `none` (bare icon/label without container).
+- **`anchor`:** `bottom` or `center`.
+- **`label` or `icon`:** 1-2 character text label, or any Lucide icon name (e.g. `landmark`, `coffee`, `heart`).
 
 ### Multi-Marker Auto-Fit
 
@@ -62,9 +62,9 @@ path=[stroke:...,width:...,fill:...]lon1,lat1|lon2,lat2|...
 path=[stroke:...,width:...,fill:...]enc:<google-encoded-polyline>
 ```
 
-- **`stroke`** — 6- or 8-char hex (RGBA) without `#`, or named preset. Defaults to `DEFAULT_PATH_COLOR` (`2563eb`).
-- **`width`** — Stroke width from `1` to `20` px.
-- **`fill`** — Optional 6- or 8-char hex (RGBA) or named preset for closed polygons.
+- **`stroke`:** 6- or 8-char hex (RGBA) without `#`, or named preset. Defaults to `DEFAULT_PATH_COLOR` (`2563eb`).
+- **`width`:** Stroke width from `1` to `20` px.
+- **`fill`:** Optional 6- or 8-char hex (RGBA) or named preset for closed polygons.
 
 ### Route + Filled Polygon + Start/End Markers
 

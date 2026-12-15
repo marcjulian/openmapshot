@@ -5,7 +5,7 @@ import { appName, landingImageRoute } from '@/lib/shared';
 
 import appCss from '@/styles/app.css?url';
 
-const SITE_TITLE = `${appName} — Self-Hosted Static Map Image API`;
+const SITE_TITLE = `${appName} | Self-Hosted Static Map Image API`;
 const SITE_DESCRIPTION =
   'Fast, self-hosted static map image API with markers, paths, and a zero-dependency TypeScript client, powered by OpenFreeMap.';
 
