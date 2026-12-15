@@ -5,6 +5,10 @@ import { fumadocsMdx } from 'fumadocs-mdx/vite';
 import { nitro } from 'nitro/vite';
 import { defineConfig } from 'vite';
 
+const isCloudflare =
+  process.env.NITRO_PRESET === 'cloudflare-module' ||
+  Boolean(process.env.WORKERS_CI || process.env.CF_PAGES);
+
 export default defineConfig({
   server: {
     port: 3001,
@@ -22,7 +26,7 @@ export default defineConfig({
     tailwindcss(),
     tanstackStart({
       prerender: {
-        enabled: true,
+        enabled: !isCloudflare,
         // Skip server-rendered text/markdown and static JSON endpoints during HTML prerender crawling.
         filter: ({ path }) => !/\.(md|txt|json)$/.test(path),
       },

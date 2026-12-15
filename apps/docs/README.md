@@ -26,10 +26,29 @@ pnpm preview:docs
 - `/docs.md` & `/docs/<slug>.md`: Processed Markdown per page
 - `Accept: text/markdown`: Automatic content negotiation on `/docs/*` routes
 
-## Deploying to Cloudflare
+## Deploying to Cloudflare Workers
 
-Nitro auto-detects Cloudflare deployments, or you can set the preset explicitly:
+`apps/docs/wrangler.jsonc` configures the Worker (`openmapshot-docs`, `nodejs_compat`, observability), and Nitro's `cloudflare-module` preset merges it into `.output/server/wrangler.json` with the static assets and Takumi WASM bundle.
+
+### Cloudflare Dashboard (Workers Git Integration)
+
+In **Workers & Pages -> Create -> Import a repository**:
+
+- **Root directory:** `/` (monorepo root so `@openmapshot/client` resolves)
+- **Build command:**
+  ```bash
+  pnpm --filter @openmapshot/client build && pnpm --filter @openmapshot/docs build:cf
+  ```
+- **Deploy command:**
+  ```bash
+  pnpm --filter @openmapshot/docs deploy
+  ```
+- **Environment variables:** `NODE_VERSION=24`
+
+### Manual CLI Deploy
 
 ```bash
-NITRO_PRESET=cloudflare-module pnpm build:docs
+pnpm build:client
+pnpm --filter @openmapshot/docs build:cf
+pnpm --filter @openmapshot/docs deploy
 ```

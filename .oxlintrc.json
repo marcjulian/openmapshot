@@ -18,6 +18,7 @@
     "apps/*/.nitro/**",
     "apps/*/.source/**",
     "apps/*/.tanstack/**",
+    "apps/*/.wrangler/**",
     "apps/*/src/routeTree.gen.ts",
     "packages/*/dist/**",
     "node_modules/**",
