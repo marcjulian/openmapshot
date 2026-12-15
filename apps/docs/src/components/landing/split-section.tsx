@@ -1,41 +1,28 @@
 import type { ReactNode } from 'react';
 
-export function CornerTicks() {
-  return (
-    <>
-      <span
-        aria-hidden="true"
-        className="border-fd-border bg-fd-background pointer-events-none absolute -top-1 -left-1 size-2 border"
-      />
-      <span
-        aria-hidden="true"
-        className="border-fd-border bg-fd-background pointer-events-none absolute -top-1 -right-1 size-2 border"
-      />
-      <span
-        aria-hidden="true"
-        className="border-fd-border bg-fd-background pointer-events-none absolute -bottom-1 -left-1 size-2 border"
-      />
-      <span
-        aria-hidden="true"
-        className="border-fd-border bg-fd-background pointer-events-none absolute -right-1 -bottom-1 size-2 border"
-      />
-    </>
-  );
-}
-
 interface SplitSectionProps {
   id: string;
   eyebrow?: string;
   title: string;
+  tone?: 'default' | 'muted';
   children: ReactNode;
   aside?: ReactNode;
 }
 
-export function SplitSection({ id, eyebrow, title, children, aside }: SplitSectionProps) {
+export function SplitSection({
+  id,
+  eyebrow,
+  title,
+  tone = 'default',
+  children,
+  aside,
+}: SplitSectionProps) {
   return (
     <section
       aria-labelledby={id}
-      className="border-fd-border bg-fd-background relative border-y py-14 sm:py-16"
+      className={`relative px-4 py-12 sm:px-10 sm:py-16 ${
+        tone === 'muted' ? 'bg-fd-secondary/75 dark:bg-fd-muted/50' : 'bg-fd-background'
+      }`}
     >
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
         <div className={aside ? 'space-y-4 lg:col-span-5' : 'space-y-4 lg:col-span-12'}>

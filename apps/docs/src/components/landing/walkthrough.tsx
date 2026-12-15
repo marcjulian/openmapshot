@@ -107,7 +107,7 @@ export function Walkthrough() {
       eyebrow="Quickstart"
       title="From one Docker command to crisp static maps."
       aside={
-        <div className="border-fd-border bg-fd-card overflow-hidden rounded-xl border">
+        <div className="border-fd-border bg-fd-card overflow-hidden border">
           <div className="border-fd-border flex items-center justify-between gap-2 border-b px-4 py-2.5">
             <div className="flex min-w-0 items-center gap-2">
               <span className="flex items-center gap-1.5" aria-hidden="true">
@@ -122,7 +122,7 @@ export function Walkthrough() {
             <button
               type="button"
               onClick={handleCopy}
-              className="border-fd-border text-fd-muted-foreground hover:text-fd-foreground hover:bg-fd-accent inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
+              className="border-fd-border text-fd-muted-foreground hover:text-fd-foreground hover:bg-fd-accent inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors"
             >
               {copied ? (
                 <>
@@ -174,7 +174,7 @@ export function Walkthrough() {
               role="tab"
               aria-selected={isSelected}
               onClick={() => setActiveIndex(index)}
-              className={`w-full cursor-pointer rounded-xl border p-3.5 text-left transition-colors ${
+              className={`w-full cursor-pointer rounded-sm border p-3.5 text-left transition-colors ${
                 isSelected
                   ? 'border-fd-primary bg-fd-card text-fd-foreground'
                   : 'border-fd-border/70 text-fd-muted-foreground hover:border-fd-border hover:bg-fd-card/50 bg-transparent'

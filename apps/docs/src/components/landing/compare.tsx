@@ -90,50 +90,55 @@ export function Compare() {
       id="oms-compare-title"
       eyebrow="Comparison"
       title="How OpenMapShot compares."
+      tone="muted"
       aside={
-        <div className="border-fd-border bg-fd-card overflow-x-auto rounded-xl border">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-fd-border text-fd-muted-foreground border-b font-mono text-xs">
-                <th className="p-3.5 font-medium">Capability</th>
-                <th className="text-fd-foreground bg-sky-500/5 p-3.5 text-center font-semibold">
-                  OpenMapShot
-                </th>
-                <th className="p-3.5 text-center font-medium">Hosted APIs</th>
-                <th className="p-3.5 text-center font-medium">Headless Browser</th>
-              </tr>
-            </thead>
-            <tbody className="divide-fd-border divide-y">
-              {ROWS.map((row) => (
-                <tr key={row.title}>
-                  <td className="p-3.5">
-                    <div className="text-fd-foreground font-medium">{row.title}</div>
-                    <div className="text-fd-muted-foreground text-xs">{row.sub}</div>
-                  </td>
-                  <td className="bg-sky-500/5 p-3.5">
-                    <StatusCell cell={row.openmapshot} highlight />
-                  </td>
-                  <td className="p-3.5">
-                    <StatusCell cell={row.hosted} />
-                  </td>
-                  <td className="p-3.5">
-                    <StatusCell cell={row.browser} />
-                  </td>
+        <div className="space-y-3">
+          <div className="border-fd-border bg-fd-background dark:bg-fd-card overflow-x-auto border">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-fd-border text-fd-muted-foreground border-b font-mono text-xs">
+                  <th className="p-3.5 font-medium">Capability</th>
+                  <th className="text-fd-foreground bg-sky-500/5 p-3.5 text-center font-semibold">
+                    OpenMapShot
+                  </th>
+                  <th className="p-3.5 text-center font-medium">Hosted APIs</th>
+                  <th className="p-3.5 text-center font-medium">Headless Browser</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-fd-border divide-y">
+                {ROWS.map((row) => (
+                  <tr key={row.title}>
+                    <td className="p-3.5">
+                      <div className="text-fd-foreground font-medium">{row.title}</div>
+                      <div className="text-fd-muted-foreground text-xs">{row.sub}</div>
+                    </td>
+                    <td className="bg-sky-500/5 p-3.5">
+                      <StatusCell cell={row.openmapshot} highlight />
+                    </td>
+                    <td className="p-3.5">
+                      <StatusCell cell={row.hosted} />
+                    </td>
+                    <td className="p-3.5">
+                      <StatusCell cell={row.browser} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-fd-muted-foreground text-xs leading-relaxed">
+            <strong className="text-fd-foreground font-medium">Hosted APIs:</strong> Mapbox Static
+            Images, Google Maps Static, MapTiler Static.
+            <br />
+            <strong className="text-fd-foreground font-medium">Headless Browser:</strong> Custom
+            Playwright / Puppeteer screenshot workers.
+          </p>
         </div>
       }
     >
       <p>
         Skip per-request map API bills without maintaining a headless Chromium fleet or hosting your
         own vector tile pipeline.
-      </p>
-      <p className="text-xs">
-        <strong>Hosted APIs:</strong> Mapbox Static Images, Google Maps Static, MapTiler Static.
-        <br />
-        <strong>Headless Browser:</strong> Custom Playwright / Puppeteer screenshot workers.
       </p>
     </SplitSection>
   );

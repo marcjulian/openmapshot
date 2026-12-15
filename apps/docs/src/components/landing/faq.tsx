@@ -66,7 +66,7 @@ export function Faq() {
       eyebrow="FAQ"
       title="Hosting, caching, and data."
       aside={
-        <div className="divide-fd-border border-fd-border bg-fd-card divide-y rounded-xl border">
+        <div className="divide-fd-border border-fd-border bg-fd-card divide-y border">
           {FAQ_ITEMS.map((item) => (
             <details key={item.question} className="group p-4 sm:p-5">
               <summary className="text-fd-foreground flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium sm:text-base">
