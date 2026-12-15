@@ -41,7 +41,7 @@ In **Workers & Pages -> Create -> Import a repository**:
   ```
 - **Deploy command:**
   ```bash
-  pnpm --filter @openmapshot/docs deploy
+  pnpm --filter @openmapshot/docs deploy:cf
   ```
 - **Non-production branch deploy command (PR previews):**
   ```bash
@@ -62,5 +62,5 @@ pnpm --filter @openmapshot/docs preview:cf
 pnpm --filter @openmapshot/docs deploy:preview
 
 # Deploy to production
-pnpm --filter @openmapshot/docs deploy
+pnpm --filter @openmapshot/docs deploy:cf
 ```
