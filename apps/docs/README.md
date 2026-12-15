@@ -43,12 +43,24 @@ In **Workers & Pages -> Create -> Import a repository**:
   ```bash
   pnpm --filter @openmapshot/docs deploy
   ```
+- **Non-production branch deploy command (PR previews):**
+  ```bash
+  pnpm --filter @openmapshot/docs deploy:preview
+  ```
 - **Environment variables:** `NODE_VERSION=24`
 
-### Manual CLI Deploy
+### Manual CLI Deploy & Local Worker Preview
 
 ```bash
 pnpm build:client
 pnpm --filter @openmapshot/docs build:cf
+
+# Local Cloudflare Worker preview (workerd)
+pnpm --filter @openmapshot/docs preview:cf
+
+# Upload a preview version (non-production)
+pnpm --filter @openmapshot/docs deploy:preview
+
+# Deploy to production
 pnpm --filter @openmapshot/docs deploy
 ```

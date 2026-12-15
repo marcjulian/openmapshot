@@ -79,6 +79,16 @@ export const Route = createRootRoute({
       { rel: 'stylesheet', href: appCss },
       { rel: 'icon', type: 'image/svg+xml', href: '/logo-light.svg' },
     ],
+    scripts: [
+      {
+        async: true,
+        src: 'https://analytics.notiz.dev/js/pa-NSNBxE4D36CGEDJs_OwRP.js',
+      },
+      {
+        children:
+          'window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init()',
+      },
+    ],
   }),
   component: RootComponent,
 });
