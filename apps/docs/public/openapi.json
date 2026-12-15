@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "openmapshot API",
+    "title": "OpenMapShot API",
     "version": "0.2.0",
     "description": "Fast, self-hosted static map image API with markers and paths, powered by OpenFreeMap."
   },

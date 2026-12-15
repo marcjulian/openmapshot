@@ -280,7 +280,7 @@ function Home() {
         {/* Footer */}
         <footer className="text-fd-muted-foreground flex flex-col items-center justify-between gap-4 py-10 text-xs sm:flex-row">
           <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-start">
-            <span className="text-fd-foreground font-semibold">openmapshot</span>
+            <span className="text-fd-foreground font-semibold">OpenMapShot</span>
             <span>·</span>
             <span>MIT License · Powered by</span>
             <a

@@ -11,7 +11,7 @@ export default defineConfig({
     route: '/openapi.json',
     production: 'runtime',
     meta: {
-      title: 'openmapshot API',
+      title: 'OpenMapShot API',
       description:
         'Fast, self-hosted static map image API with markers and paths, powered by OpenFreeMap.',
       version: '0.2.0',

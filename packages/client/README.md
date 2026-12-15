@@ -3,7 +3,7 @@
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/marcjulian/openmapshot/main/assets/logo-dark.svg" />
       <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/marcjulian/openmapshot/main/assets/logo-light.svg" />
-      <img alt="openmapshot logo" src="https://raw.githubusercontent.com/marcjulian/openmapshot/main/assets/logo-light.svg" width="84" height="84" />
+      <img alt="OpenMapShot logo" src="https://raw.githubusercontent.com/marcjulian/openmapshot/main/assets/logo-light.svg" width="84" height="84" />
     </picture>
   </a>
 </p>
@@ -11,7 +11,7 @@
 <h1 align="center">@openmapshot/client</h1>
 
 <p align="center">
-  Zero-dependency TypeScript URL builder for <a href="https://github.com/marcjulian/openmapshot">openmapshot</a> static map images.
+  Zero-dependency TypeScript URL builder for <a href="https://github.com/marcjulian/openmapshot">OpenMapShot</a> static map images.
 </p>
 
 ## Installation
@@ -20,7 +20,7 @@
 npm install @openmapshot/client
 ```
 
-> Requires a running [openmapshot](https://github.com/marcjulian/openmapshot) server instance (self-host via Docker: `ghcr.io/marcjulian/openmapshot`).
+> Requires a running [OpenMapShot](https://github.com/marcjulian/openmapshot) server instance (self-host via Docker: `ghcr.io/marcjulian/openmapshot`).
 
 ## Usage
 
@@ -107,7 +107,7 @@ const autoUrl = automatic({
 
 ## Documentation
 
-Full API reference, server setup, and rendered examples are available in the [openmapshot repository](https://github.com/marcjulian/openmapshot).
+Full API reference, server setup, and rendered examples are available in the [OpenMapShot repository](https://github.com/marcjulian/openmapshot).
 
 ## License
 

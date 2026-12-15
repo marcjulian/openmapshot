@@ -49,7 +49,7 @@ export function getDocsHead(loaderData?: DocsLoaderData) {
   return {
     meta: loaderData
       ? [
-          { title: `${loaderData.title} — openmapshot` },
+          { title: `${loaderData.title} — OpenMapShot` },
           ...(loaderData.description
             ? [{ name: 'description', content: loaderData.description }]
             : []),

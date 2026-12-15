@@ -1,16 +1,16 @@
 ---
 title: FAQ
-description: Common questions about hosting openmapshot, hardware requirements, tile sources, caching, and security.
+description: Common questions about hosting OpenMapShot, hardware requirements, tile sources, caching, and security.
 icon: CircleQuestionMark
 ---
 
-## Does openmapshot require a GPU?
+## Does OpenMapShot require a GPU?
 
 No. The official Docker image (`ghcr.io/marcjulian/openmapshot:main`) bundles Mesa software rendering and Xvfb (`xvfb-run`), so MapLibre GL Native renders cleanly on standard CPU-only VPS and container hosts.
 
 ## Where do map tiles come from? Can I use my own tile server?
 
-By default, openmapshot fetches style definitions and vector tiles from [OpenFreeMap](https://openfreemap.org/) (`https://tiles.openfreemap.org`).
+By default, OpenMapShot fetches style definitions and vector tiles from [OpenFreeMap](https://openfreemap.org/) (`https://tiles.openfreemap.org`).
 
 To point at your own [self-hosted OpenFreeMap](https://github.com/hyperknot/openfreemap) or compatible vector tile server, set the `OPENFREEMAP_BASE_URL` environment variable:
 
@@ -26,7 +26,7 @@ OPENFREEMAP_BASE_URL="https://tiles.example.com"
 Cache-Control: public, max-age=86400, immutable
 ```
 
-Put a reverse proxy or CDN (Cloudflare, Bunny, Fastly, Caddy, or Nginx) in front of openmapshot so repeated static map URLs are served from cache without hitting MapLibre GL Native again.
+Put a reverse proxy or CDN (Cloudflare, Bunny, Fastly, Caddy, or Nginx) in front of OpenMapShot so repeated static map URLs are served from cache without hitting MapLibre GL Native again.
 
 ## How do I prevent other websites from hotlinking my server?
 
@@ -45,4 +45,4 @@ See [Configuration & Security](/docs/configuration) for full details.
 
 ## How is OpenStreetMap attribution handled?
 
-openmapshot automatically renders an `OpenFreeMap © OpenStreetMap` badge in the bottom-right corner by default. You can move it with `attribution=bottomleft|topleft|topright` or hide it with `attribution=false` if your page already displays OpenStreetMap attribution separately.
+OpenMapShot automatically renders an `OpenFreeMap © OpenStreetMap` badge in the bottom-right corner by default. You can move it with `attribution=bottomleft|topleft|topright` or hide it with `attribution=false` if your page already displays OpenStreetMap attribution separately.

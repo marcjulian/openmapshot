@@ -7,11 +7,11 @@ const AGENTS = ['Claude Code', 'Codex', 'Cursor', 'OpenCode'] as const;
 
 export function buildAgentPrompt(origin: string) {
   const base = origin.replace(/\/+$/, '');
-  return `Help me add static map images to this project with openmapshot, a self-hosted static map API powered by OpenFreeMap.
+  return `Help me add static map images to this project with OpenMapShot, a self-hosted static map API powered by OpenFreeMap.
 
-Read the openmapshot documentation index at ${base}/llms.txt and the OpenAPI 3.1 contract at ${base}/openapi.json. Review this project and follow its existing conventions. Ask which map style, dimensions, or overlays (markers/paths) I need if anything is unclear.
+Read the OpenMapShot documentation index at ${base}/llms.txt and the OpenAPI 3.1 contract at ${base}/openapi.json. Review this project and follow its existing conventions. Ask which map style, dimensions, or overlays (markers/paths) I need if anything is unclear.
 
-Use the openmapshot server URL already configured for this project, or follow ${base}/docs/quick-start.md to run the Docker container locally on port 3000. Prefer @openmapshot/client for typed GET URLs or POST /v1/static for large overlays, and verify the integration renders a valid image.`;
+Use the OpenMapShot server URL already configured for this project, or follow ${base}/docs/quick-start.md to run the Docker container locally on port 3000. Prefer @openmapshot/client for typed GET URLs or POST /v1/static for large overlays, and verify the integration renders a valid image.`;
 }
 
 export function CopyAgentPromptButton({ compact = false }: { compact?: boolean }) {

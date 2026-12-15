@@ -14,7 +14,7 @@ export const Route = createRootRoute({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'openmapshot — Self-Hosted Static Map Image API',
+        title: 'OpenMapShot — Self-Hosted Static Map Image API',
       },
       {
         name: 'description',

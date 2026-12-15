@@ -2,11 +2,11 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg" />
-    <img alt="openmapshot logo" src="assets/logo-light.svg" width="84" height="84" />
+    <img alt="OpenMapShot logo" src="assets/logo-light.svg" width="84" height="84" />
   </picture>
 </p>
 
-<h1 align="center">openmapshot</h1>
+<h1 align="center">OpenMapShot</h1>
 
 <p align="center">
   Fast, self-hosted static map image API with markers and paths, powered by <a href="https://openfreemap.org/">OpenFreeMap</a>.
@@ -230,7 +230,7 @@ curl -fsS "http://localhost:3000/health"
 
 ## TypeScript Client (`packages/client`)
 
-Use [`@openmapshot/client`](packages/client/README.md) to build typed static map URLs against your `openmapshot` domain:
+Use [`@openmapshot/client`](packages/client/README.md) to build typed static map URLs against your OpenMapShot domain:
 
 ```ts
 import { MapStyle, bounded, centered, createOpenMapShot } from '@openmapshot/client';

@@ -89,7 +89,7 @@ export function Compare() {
     <SplitSection
       id="oms-compare-title"
       eyebrow="Comparison"
-      title="How openmapshot compares."
+      title="How OpenMapShot compares."
       aside={
         <div className="border-fd-border bg-fd-card overflow-x-auto rounded-xl border">
           <table className="w-full border-collapse text-left text-sm">
@@ -97,7 +97,7 @@ export function Compare() {
               <tr className="border-fd-border text-fd-muted-foreground border-b font-mono text-xs">
                 <th className="p-3.5 font-medium">Capability</th>
                 <th className="text-fd-foreground bg-sky-500/5 p-3.5 text-center font-semibold">
-                  openmapshot
+                  OpenMapShot
                 </th>
                 <th className="p-3.5 text-center font-medium">Hosted APIs</th>
                 <th className="p-3.5 text-center font-medium">Headless Browser</th>

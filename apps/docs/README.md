@@ -1,6 +1,6 @@
 # @openmapshot/docs
 
-Documentation and marketing website for [openmapshot](https://github.com/marcjulian/openmapshot), built with [Fumadocs](https://fumadocs.dev) on [TanStack Start](https://tanstack.com/start).
+Documentation and marketing website for [OpenMapShot](https://github.com/marcjulian/openmapshot), built with [Fumadocs](https://fumadocs.dev) on [TanStack Start](https://tanstack.com/start).
 
 ## Development
 

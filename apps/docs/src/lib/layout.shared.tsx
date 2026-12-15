@@ -10,14 +10,14 @@ export function baseOptions(): BaseLayoutProps {
         <span className="inline-flex items-center gap-2 font-semibold tracking-tight">
           <img
             src="/logo-light.svg"
-            alt="openmapshot logo"
+            alt="OpenMapShot logo"
             width={22}
             height={22}
             className="dark:hidden"
           />
           <img
             src="/logo-dark.svg"
-            alt="openmapshot logo"
+            alt="OpenMapShot logo"
             width={22}
             height={22}
             className="hidden dark:block"

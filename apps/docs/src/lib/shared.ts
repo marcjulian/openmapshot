@@ -1,6 +1,6 @@
 import { createGetUrl } from 'fumadocs-core/source';
 
-export const appName = 'openmapshot';
+export const appName = 'OpenMapShot';
 export const docsRoute = '/docs';
 export const docsImageRoute = '/og/docs';
 

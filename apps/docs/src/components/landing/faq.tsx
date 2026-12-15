@@ -6,7 +6,7 @@ import { SplitSection } from './split-section';
 
 export const FAQ_ITEMS: ReadonlyArray<{ question: string; answer: ReactNode }> = [
   {
-    question: 'Does openmapshot require a GPU?',
+    question: 'Does OpenMapShot require a GPU?',
     answer:
       'No. The official Docker image bundles Mesa software rendering and Xvfb, so MapLibre GL Native renders smoothly on standard CPU-only VPS or container hosts.',
   },
@@ -14,7 +14,7 @@ export const FAQ_ITEMS: ReadonlyArray<{ question: string; answer: ReactNode }> =
     question: 'Where do map tiles come from? Can I use my own tile server?',
     answer: (
       <>
-        By default, openmapshot fetches styles and vector tiles from{' '}
+        By default, OpenMapShot fetches styles and vector tiles from{' '}
         <a
           href="https://openfreemap.org/"
           target="_blank"
@@ -40,7 +40,7 @@ export const FAQ_ITEMS: ReadonlyArray<{ question: string; answer: ReactNode }> =
   {
     question: 'How should I cache rendered images in production?',
     answer:
-      'GET /v1/static responses include Cache-Control: public, max-age=86400, immutable. Put Cloudflare, Bunny, Fastly, or Nginx/Caddy in front of openmapshot so repeated map URLs are served from cache without re-rendering.',
+      'GET /v1/static responses include Cache-Control: public, max-age=86400, immutable. Put Cloudflare, Bunny, Fastly, or Nginx/Caddy in front of OpenMapShot so repeated map URLs are served from cache without re-rendering.',
   },
   {
     question: 'How do I prevent other websites from hotlinking my server?',
@@ -55,7 +55,7 @@ export const FAQ_ITEMS: ReadonlyArray<{ question: string; answer: ReactNode }> =
   {
     question: 'How is OpenStreetMap attribution handled?',
     answer:
-      'openmapshot automatically renders a crisp OpenFreeMap © OpenStreetMap badge in the bottom-right corner by default. You can reposition it (bottomleft, topleft, topright) or disable it with attribution=false if you show attribution elsewhere in your UI.',
+      'OpenMapShot automatically renders a crisp OpenFreeMap © OpenStreetMap badge in the bottom-right corner by default. You can reposition it (bottomleft, topleft, topright) or disable it with attribution=false if you show attribution elsewhere in your UI.',
   },
 ];
 
@@ -79,7 +79,7 @@ export function Faq() {
         </div>
       }
     >
-      <p>Common questions about running openmapshot in production, tile sources, and security.</p>
+      <p>Common questions about running OpenMapShot in production, tile sources, and security.</p>
       <Link
         to="/docs/$"
         params={{ _splat: 'faq' }}
