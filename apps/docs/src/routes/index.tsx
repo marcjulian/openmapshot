@@ -96,7 +96,7 @@ function Home() {
         <section className="border-fd-border bg-fd-card relative overflow-hidden rounded-2xl border px-5 py-12 sm:px-10 sm:py-16">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 [background-image:radial-gradient(var(--color-fd-border)_1px,transparent_1px)] [background-size:20px_20px] opacity-40"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(var(--color-fd-border)_1px,transparent_1px)] bg-size-[20px_20px] opacity-40"
           />
 
           <div className="relative flex flex-col items-center space-y-6 text-center">
@@ -175,7 +175,7 @@ function Home() {
                 ))}
               </div>
             </div>
-            <div className="bg-fd-muted/30 aspect-[8/5] w-full">
+            <div className="bg-fd-muted/30 aspect-8/5 w-full">
               <img
                 src={activeStyle.image}
                 alt={`Hamburg rendered with ${activeStyle.label} style`}
@@ -250,7 +250,7 @@ function Home() {
                   params={{ _splat: 'api/markers-and-paths' }}
                   className="group border-fd-border bg-fd-card hover:border-fd-foreground/30 overflow-hidden rounded-xl border transition-colors"
                 >
-                  <div className="bg-fd-muted/30 aspect-[8/5] overflow-hidden">
+                  <div className="bg-fd-muted/30 aspect-8/5 overflow-hidden">
                     <img
                       src={example.image}
                       alt={example.title}

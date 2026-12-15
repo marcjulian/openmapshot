@@ -1,4 +1,5 @@
 {
   "title": "TypeScript Client",
+  "icon": "Package",
   "pages": ["index", "examples"]
 }

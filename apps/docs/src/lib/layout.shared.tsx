@@ -1,4 +1,5 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
+import { BookOpen, Braces, Package, SlidersHorizontal } from 'lucide-react';
 
 import { appName, gitConfig } from './shared';
 
@@ -27,19 +28,23 @@ export function baseOptions(): BaseLayoutProps {
     },
     links: [
       {
+        icon: <BookOpen />,
         text: 'Docs',
         url: '/docs',
         active: 'nested-url',
       },
       {
+        icon: <Braces />,
         text: 'API',
         url: '/docs/api/get-static-map',
       },
       {
+        icon: <Package />,
         text: 'Client SDK',
         url: '/docs/client',
       },
       {
+        icon: <SlidersHorizontal />,
         text: 'Playground',
         url: '/docs/playground',
       },
