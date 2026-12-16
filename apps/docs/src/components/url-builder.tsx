@@ -1,7 +1,21 @@
 import { MapStyle, createOpenMapShot } from '@openmapshot/client';
 import type { ImageFormat, MapStyleName, MarkerOption, PathOption } from '@openmapshot/client';
 import { useLocation, useNavigate } from '@tanstack/react-router';
-import { Check, Copy } from 'lucide-react';
+import {
+  Check,
+  Clapperboard,
+  Copy,
+  Crosshair,
+  Frame,
+  Monitor,
+  RectangleHorizontal,
+  RotateCcw,
+  Share2,
+  Shuffle,
+  Smartphone,
+  Square,
+  WandSparkles,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 const STYLES: readonly MapStyleName[] = [
@@ -16,7 +30,11 @@ const FORMATS: readonly ImageFormat[] = ['png', 'webp', 'jpeg', 'avif'];
 
 type ViewportMode = 'centered' | 'bounded' | 'automatic';
 
-const VIEWPORT_MODES: readonly ViewportMode[] = ['centered', 'bounded', 'automatic'];
+const VIEWPORT_MODE_OPTIONS = [
+  { mode: 'centered', label: 'Centered', icon: Crosshair },
+  { mode: 'bounded', label: 'Bounded', icon: Frame },
+  { mode: 'automatic', label: 'Automatic', icon: WandSparkles },
+] as const satisfies readonly { mode: ViewportMode; label: string; icon: typeof Crosshair }[];
 
 const DEFAULT_BASE_URL = 'http://localhost:3000';
 const DEFAULT_STYLE: MapStyleName = MapStyle.LIBERTY;
@@ -27,6 +45,36 @@ const DEFAULT_ZOOM = 13;
 const DEFAULT_WIDTH = 800;
 const DEFAULT_HEIGHT = 500;
 const DEFAULT_FORMAT: ImageFormat = 'png';
+
+const SIZE_PRESETS = [
+  {
+    id: 'default',
+    label: '800×500 · 5:3',
+    icon: RectangleHorizontal,
+    width: 800,
+    height: 500,
+  },
+  { id: 'square', label: '1080×1080 · 1:1', icon: Square, width: 1080, height: 1080 },
+  { id: 'open-graph', label: '1200×630 · 1.91:1', icon: Share2, width: 1200, height: 630 },
+  { id: 'video', label: '1280×720 · 16:9', icon: Clapperboard, width: 1280, height: 720 },
+  { id: 'full-hd', label: '1920×1080 · 16:9', icon: Monitor, width: 1920, height: 1080 },
+  { id: 'story', label: '1080×1920 · 9:16', icon: Smartphone, width: 1080, height: 1920 },
+] as const;
+
+const TOOLBAR_BUTTON_CLASS =
+  'border-fd-border hover:bg-fd-accent inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors';
+
+function pickRandom<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)]!;
+}
+
+function optionButtonClass(active: boolean): string {
+  return `rounded-lg border px-3 py-2 font-mono text-xs transition-colors ${
+    active
+      ? 'border-fd-primary bg-fd-primary/10 text-fd-foreground font-semibold'
+      : 'border-fd-border bg-fd-background text-fd-muted-foreground hover:text-fd-foreground'
+  }`;
+}
 
 interface BuilderState {
   baseUrl: string;
@@ -65,11 +113,15 @@ function readInitialState(searchStr: string): BuilderState {
   const styleParam = params.get('style');
   const modeParam = params.get('mode');
   const formatParam = params.get('format');
+  const mode = VIEWPORT_MODE_OPTIONS.find((option) => option.mode === modeParam)?.mode;
+  const initialMode = mode ?? DEFAULT_MODE;
+  const includeMarkers = parseFlag(params.get('markers'));
+  const includeRoute = parseFlag(params.get('route'));
 
   return {
     baseUrl: params.get('baseUrl') || DEFAULT_BASE_URL,
     style: STYLES.find((style) => style === styleParam) ?? DEFAULT_STYLE,
-    mode: VIEWPORT_MODES.find((mode) => mode === modeParam) ?? DEFAULT_MODE,
+    mode: initialMode,
     lon: String(parseNumberInput(params.get('lon') ?? '', DEFAULT_LON)),
     lat: String(parseNumberInput(params.get('lat') ?? '', DEFAULT_LAT)),
     zoom: String(clamp(parseNumberInput(params.get('zoom') ?? '', DEFAULT_ZOOM), 0, 20)),
@@ -77,8 +129,9 @@ function readInitialState(searchStr: string): BuilderState {
     height: String(clamp(parseNumberInput(params.get('height') ?? '', DEFAULT_HEIGHT), 64, 2048)),
     hiDPI: parseFlag(params.get('hidpi')),
     format: FORMATS.find((format) => format === formatParam) ?? DEFAULT_FORMAT,
-    includeMarkers: parseFlag(params.get('markers')),
-    includeRoute: parseFlag(params.get('route')),
+    includeMarkers:
+      initialMode === 'automatic' && !includeMarkers && !includeRoute ? true : includeMarkers,
+    includeRoute,
   };
 }
 
@@ -129,6 +182,64 @@ export function UrlBuilder() {
   const parsedZoom = clamp(parseNumberInput(zoom, DEFAULT_ZOOM), 0, 20);
 
   const effectiveBaseUrl = baseUrl.trim() || DEFAULT_BASE_URL;
+  const activeSizePreset =
+    SIZE_PRESETS.find((preset) => preset.width === parsedWidth && preset.height === parsedHeight)
+      ?.id ?? 'custom';
+
+  const applySizePreset = (presetId: string) => {
+    const preset = SIZE_PRESETS.find((candidate) => candidate.id === presetId);
+    if (!preset) return;
+    setWidth(String(preset.width));
+    setHeight(String(preset.height));
+  };
+
+  const changeMode = (nextMode: ViewportMode) => {
+    if (nextMode === 'automatic' && !includeMarkers && !includeRoute) {
+      setIncludeMarkers(true);
+    }
+    setMode(nextMode);
+  };
+
+  const shuffleOptions = () => {
+    const nextPreset = pickRandom(SIZE_PRESETS);
+    const nextMode = pickRandom(VIEWPORT_MODE_OPTIONS).mode;
+    let nextIncludeMarkers = Math.random() < 0.5;
+    const nextIncludeRoute = Math.random() < 0.5;
+    if (nextMode === 'automatic' && !nextIncludeMarkers && !nextIncludeRoute) {
+      nextIncludeMarkers = true;
+    }
+
+    setStyle(pickRandom(STYLES));
+    setMode(nextMode);
+    setWidth(String(nextPreset.width));
+    setHeight(String(nextPreset.height));
+    setFormat(pickRandom(FORMATS));
+    setHiDPI(Math.random() < 0.5);
+    setIncludeMarkers(nextIncludeMarkers);
+    setIncludeRoute(nextIncludeRoute);
+    if (nextMode === 'centered') {
+      setLon(String(DEFAULT_LON));
+      setLat(String(DEFAULT_LAT));
+      setZoom(String(Math.floor(Math.random() * 5) + 11));
+    }
+    setCopiedKey(null);
+  };
+
+  const resetOptions = () => {
+    setBaseUrl(DEFAULT_BASE_URL);
+    setStyle(DEFAULT_STYLE);
+    setMode(DEFAULT_MODE);
+    setLon(String(DEFAULT_LON));
+    setLat(String(DEFAULT_LAT));
+    setZoom(String(DEFAULT_ZOOM));
+    setWidth(String(DEFAULT_WIDTH));
+    setHeight(String(DEFAULT_HEIGHT));
+    setHiDPI(false);
+    setFormat(DEFAULT_FORMAT);
+    setIncludeMarkers(false);
+    setIncludeRoute(false);
+    setCopiedKey(null);
+  };
 
   useEffect(() => {
     const search: Record<string, string | number | boolean> = {};
@@ -173,7 +284,7 @@ export function UrlBuilder() {
       const client = createOpenMapShot({
         baseUrl: effectiveBaseUrl,
       });
-      const markers = includeMarkers || mode === 'automatic' ? SAMPLE_MARKERS : undefined;
+      const markers = includeMarkers ? SAMPLE_MARKERS : undefined;
       const paths = includeRoute ? SAMPLE_PATHS : undefined;
 
       if (mode === 'centered') {
@@ -233,7 +344,7 @@ const url = openmapshot.bounded([9.85, 53.48, 10.12, 53.62], {
         hiDPI,
         format,
         padding: 60,
-        markers: SAMPLE_MARKERS,
+        markers,
         paths,
       });
       const code = `import { createOpenMapShot } from '@openmapshot/client';
@@ -246,12 +357,7 @@ const url = openmapshot.automatic({
   style: '${style}',
   width: ${parsedWidth},
   height: ${parsedHeight},${hiDPI ? '\n  hiDPI: true,' : ''}${format !== 'png' ? `\n  format: '${format}',` : ''}
-  padding: 60,
-  markers: [
-    { position: [9.9924, 53.5503], color: 'red', size: 'lg', icon: 'landmark' },
-    { position: [9.9841, 53.5413], color: '2563eb', size: 'md', label: 'A' },
-    { position: [9.9978, 53.5446], color: '16a34a', icon: 'coffee' },
-  ],${paths ? '\n  paths: [/* Hamburg route */],' : ''}
+  padding: 60,${markers ? "\n  markers: [\n    { position: [9.9924, 53.5503], color: 'red', size: 'lg', icon: 'landmark' },\n    { position: [9.9841, 53.5413], color: '2563eb', size: 'md', label: 'A' },\n    { position: [9.9978, 53.5446], color: '16a34a', icon: 'coffee' },\n  ]," : ''}${paths ? '\n  paths: [/* Hamburg route */],' : ''}
 });`;
       return { url: built, tsCode: code, error: null };
     } catch (err) {
@@ -284,6 +390,22 @@ const url = openmapshot.automatic({
 
   return (
     <div className="not-prose border-fd-border bg-fd-card my-6 space-y-5 rounded-xl border p-5">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-fd-muted-foreground text-xs font-medium tracking-wide uppercase">
+          Builder Options
+        </span>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={shuffleOptions} className={TOOLBAR_BUTTON_CLASS}>
+            <Shuffle className="size-3.5" aria-hidden="true" />
+            Shuffle
+          </button>
+          <button type="button" onClick={resetOptions} className={TOOLBAR_BUTTON_CLASS}>
+            <RotateCcw className="size-3.5" aria-hidden="true" />
+            Reset
+          </button>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="text-fd-foreground font-medium">Base URL</span>
@@ -298,39 +420,55 @@ const url = openmapshot.automatic({
         <div className="flex flex-col gap-1.5 text-sm">
           <span className="text-fd-foreground font-medium">Viewport Mode</span>
           <div className="border-fd-border bg-fd-background grid grid-cols-3 gap-1.5 rounded-lg border p-1">
-            {(['centered', 'bounded', 'automatic'] as const).map((item) => (
+            {VIEWPORT_MODE_OPTIONS.map(({ mode: item, label, icon: Icon }) => (
               <button
                 key={item}
                 type="button"
-                onClick={() => setMode(item)}
-                className={`rounded-md px-2 py-1.5 text-xs font-medium capitalize transition-colors ${
+                onClick={() => changeMode(item)}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
                   mode === item
                     ? 'bg-fd-primary text-fd-primary-foreground'
                     : 'text-fd-muted-foreground hover:text-fd-foreground'
                 }`}
               >
-                {item}
+                <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{label}</span>
               </button>
             ))}
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        {STYLES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => setStyle(s)}
-            className={`rounded-lg border px-3 py-2 font-mono text-xs transition-colors ${
-              style === s
-                ? 'border-fd-primary bg-fd-primary/10 text-fd-foreground font-semibold'
-                : 'border-fd-border bg-fd-background text-fd-muted-foreground hover:text-fd-foreground'
-            }`}
-          >
-            {s}
-          </button>
-        ))}
+      <div className="flex flex-col gap-1.5 text-sm">
+        <span className="text-fd-foreground font-medium">Map Style</span>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {STYLES.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setStyle(s)}
+              className={optionButtonClass(style === s)}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-1.5 text-sm">
+        <span className="text-fd-foreground font-medium">Format</span>
+        <div className="grid grid-cols-4 gap-2">
+          {FORMATS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFormat(f)}
+              className={optionButtonClass(format === f)}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
       </div>
 
       {mode === 'centered' && (
@@ -368,7 +506,34 @@ const url = openmapshot.automatic({
         </div>
       )}
 
-      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
+      <div className="flex flex-col gap-1.5 text-sm">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-fd-foreground font-medium">Size Preset</span>
+          {activeSizePreset === 'custom' && (
+            <span className="text-fd-muted-foreground font-mono text-xs">
+              Custom · {parsedWidth}×{parsedHeight}
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {SIZE_PRESETS.map((preset) => {
+            const Icon = preset.icon;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => applySizePreset(preset.id)}
+                className={`${optionButtonClass(activeSizePreset === preset.id)} inline-flex items-center justify-center gap-1.5`}
+              >
+                <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{preset.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
         <label className="flex flex-col gap-1 text-xs">
           <span className="text-fd-muted-foreground">Width (px)</span>
           <input
@@ -391,20 +556,6 @@ const url = openmapshot.automatic({
             className="border-fd-border bg-fd-background rounded-lg border px-2.5 py-1.5 font-mono text-sm"
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs">
-          <span className="text-fd-muted-foreground">Format</span>
-          <select
-            value={format}
-            onChange={(e) => setFormat(e.target.value as ImageFormat)}
-            className="border-fd-border bg-fd-background rounded-lg border px-2.5 py-1.5 font-mono text-sm"
-          >
-            {FORMATS.map((f) => (
-              <option key={f} value={f}>
-                {f}
-              </option>
-            ))}
-          </select>
-        </label>
         <label className="inline-flex cursor-pointer items-center gap-2 py-2 text-sm">
           <input
             type="checkbox"
@@ -420,8 +571,7 @@ const url = openmapshot.automatic({
         <label className="inline-flex cursor-pointer items-center gap-2">
           <input
             type="checkbox"
-            checked={includeMarkers || mode === 'automatic'}
-            disabled={mode === 'automatic'}
+            checked={includeMarkers}
             onChange={(e) => setIncludeMarkers(e.target.checked)}
           />
           <span>Include 3 Hamburg markers</span>
