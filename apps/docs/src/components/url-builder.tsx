@@ -1,7 +1,8 @@
 import { MapStyle, createOpenMapShot } from '@openmapshot/client';
 import type { ImageFormat, MapStyleName, MarkerOption, PathOption } from '@openmapshot/client';
+import { useLocation, useNavigate } from '@tanstack/react-router';
 import { Check, Copy } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 const STYLES: readonly MapStyleName[] = [
   MapStyle.LIBERTY,
@@ -14,6 +15,72 @@ const STYLES: readonly MapStyleName[] = [
 const FORMATS: readonly ImageFormat[] = ['png', 'webp', 'jpeg', 'avif'];
 
 type ViewportMode = 'centered' | 'bounded' | 'automatic';
+
+const VIEWPORT_MODES: readonly ViewportMode[] = ['centered', 'bounded', 'automatic'];
+
+const DEFAULT_BASE_URL = 'http://localhost:3000';
+const DEFAULT_STYLE: MapStyleName = MapStyle.LIBERTY;
+const DEFAULT_MODE: ViewportMode = 'centered';
+const DEFAULT_LON = 9.9937;
+const DEFAULT_LAT = 53.5511;
+const DEFAULT_ZOOM = 13;
+const DEFAULT_WIDTH = 800;
+const DEFAULT_HEIGHT = 500;
+const DEFAULT_FORMAT: ImageFormat = 'png';
+
+interface BuilderState {
+  baseUrl: string;
+  style: MapStyleName;
+  mode: ViewportMode;
+  lon: string;
+  lat: string;
+  zoom: string;
+  width: string;
+  height: string;
+  hiDPI: boolean;
+  format: ImageFormat;
+  includeMarkers: boolean;
+  includeRoute: boolean;
+}
+
+function parseNumberInput(raw: string, fallback: number): number {
+  const trimmed = raw.trim();
+  if (trimmed === '') {
+    return fallback;
+  }
+  const value = Number(trimmed);
+  return Number.isFinite(value) ? value : fallback;
+}
+
+function parseFlag(raw: string | null): boolean {
+  return raw === '1' || raw === 'true';
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function readInitialState(searchStr: string): BuilderState {
+  const params = new URLSearchParams(searchStr);
+  const styleParam = params.get('style');
+  const modeParam = params.get('mode');
+  const formatParam = params.get('format');
+
+  return {
+    baseUrl: params.get('baseUrl') || DEFAULT_BASE_URL,
+    style: STYLES.find((style) => style === styleParam) ?? DEFAULT_STYLE,
+    mode: VIEWPORT_MODES.find((mode) => mode === modeParam) ?? DEFAULT_MODE,
+    lon: String(parseNumberInput(params.get('lon') ?? '', DEFAULT_LON)),
+    lat: String(parseNumberInput(params.get('lat') ?? '', DEFAULT_LAT)),
+    zoom: String(clamp(parseNumberInput(params.get('zoom') ?? '', DEFAULT_ZOOM), 0, 20)),
+    width: String(clamp(parseNumberInput(params.get('width') ?? '', DEFAULT_WIDTH), 64, 2048)),
+    height: String(clamp(parseNumberInput(params.get('height') ?? '', DEFAULT_HEIGHT), 64, 2048)),
+    hiDPI: parseFlag(params.get('hidpi')),
+    format: FORMATS.find((format) => format === formatParam) ?? DEFAULT_FORMAT,
+    includeMarkers: parseFlag(params.get('markers')),
+    includeRoute: parseFlag(params.get('route')),
+  };
+}
 
 const SAMPLE_MARKERS: MarkerOption[] = [
   { position: [9.9924, 53.5503], color: 'red', size: 'lg', icon: 'landmark' },
@@ -36,30 +103,75 @@ const SAMPLE_PATHS: PathOption[] = [
 ];
 
 export function UrlBuilder() {
-  const [baseUrl, setBaseUrl] = useState('http://localhost:3000');
-  const [style, setStyle] = useState<MapStyleName>('liberty');
-  const [mode, setMode] = useState<ViewportMode>('centered');
-  const [lon, setLon] = useState('9.9937');
-  const [lat, setLat] = useState('53.5511');
-  const [zoom, setZoom] = useState('13');
-  const [width, setWidth] = useState('800');
-  const [height, setHeight] = useState('500');
-  const [hiDPI, setHiDPI] = useState(false);
-  const [format, setFormat] = useState<ImageFormat>('png');
-  const [includeMarkers, setIncludeMarkers] = useState(false);
-  const [includeRoute, setIncludeRoute] = useState(false);
+  const navigate = useNavigate();
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const searchStr = useLocation({ select: (location) => location.searchStr });
+  const [initial] = useState(() => readInitialState(searchStr));
+
+  const [baseUrl, setBaseUrl] = useState(initial.baseUrl);
+  const [style, setStyle] = useState<MapStyleName>(initial.style);
+  const [mode, setMode] = useState<ViewportMode>(initial.mode);
+  const [lon, setLon] = useState(initial.lon);
+  const [lat, setLat] = useState(initial.lat);
+  const [zoom, setZoom] = useState(initial.zoom);
+  const [width, setWidth] = useState(initial.width);
+  const [height, setHeight] = useState(initial.height);
+  const [hiDPI, setHiDPI] = useState(initial.hiDPI);
+  const [format, setFormat] = useState<ImageFormat>(initial.format);
+  const [includeMarkers, setIncludeMarkers] = useState(initial.includeMarkers);
+  const [includeRoute, setIncludeRoute] = useState(initial.includeRoute);
   const [copiedKey, setCopiedKey] = useState<'url' | 'ts' | null>(null);
 
-  const parsedWidth = Math.max(64, Math.min(2048, Number(width) || 800));
-  const parsedHeight = Math.max(64, Math.min(2048, Number(height) || 500));
-  const parsedLon = Number.isFinite(Number(lon)) ? Number(lon) : 9.9937;
-  const parsedLat = Number.isFinite(Number(lat)) ? Number(lat) : 53.5511;
-  const parsedZoom = Math.max(0, Math.min(20, Number(zoom) || 13));
+  const parsedWidth = clamp(parseNumberInput(width, DEFAULT_WIDTH), 64, 2048);
+  const parsedHeight = clamp(parseNumberInput(height, DEFAULT_HEIGHT), 64, 2048);
+  const parsedLon = parseNumberInput(lon, DEFAULT_LON);
+  const parsedLat = parseNumberInput(lat, DEFAULT_LAT);
+  const parsedZoom = clamp(parseNumberInput(zoom, DEFAULT_ZOOM), 0, 20);
+
+  const effectiveBaseUrl = baseUrl.trim() || DEFAULT_BASE_URL;
+
+  useEffect(() => {
+    const search: Record<string, string | number | boolean> = {};
+    if (effectiveBaseUrl !== DEFAULT_BASE_URL) search.baseUrl = effectiveBaseUrl;
+    if (style !== DEFAULT_STYLE) search.style = style;
+    if (mode !== DEFAULT_MODE) search.mode = mode;
+    if (parsedLon !== DEFAULT_LON) search.lon = parsedLon;
+    if (parsedLat !== DEFAULT_LAT) search.lat = parsedLat;
+    if (parsedZoom !== DEFAULT_ZOOM) search.zoom = parsedZoom;
+    if (parsedWidth !== DEFAULT_WIDTH) search.width = parsedWidth;
+    if (parsedHeight !== DEFAULT_HEIGHT) search.height = parsedHeight;
+    if (hiDPI) search.hidpi = true;
+    if (format !== DEFAULT_FORMAT) search.format = format;
+    if (includeMarkers) search.markers = true;
+    if (includeRoute) search.route = true;
+
+    void navigate({
+      to: pathname,
+      search,
+      replace: true,
+      resetScroll: false,
+    });
+  }, [
+    effectiveBaseUrl,
+    format,
+    hiDPI,
+    includeMarkers,
+    includeRoute,
+    mode,
+    navigate,
+    parsedHeight,
+    parsedLat,
+    parsedLon,
+    parsedWidth,
+    parsedZoom,
+    pathname,
+    style,
+  ]);
 
   const { url, tsCode, error } = useMemo(() => {
     try {
       const client = createOpenMapShot({
-        baseUrl: baseUrl.trim() || 'http://localhost:3000',
+        baseUrl: effectiveBaseUrl,
       });
       const markers = includeMarkers || mode === 'automatic' ? SAMPLE_MARKERS : undefined;
       const paths = includeRoute ? SAMPLE_PATHS : undefined;
@@ -77,7 +189,7 @@ export function UrlBuilder() {
         const code = `import { createOpenMapShot } from '@openmapshot/client';
 
 const openmapshot = createOpenMapShot({
-  baseUrl: '${baseUrl.trim() || 'http://localhost:3000'}',
+  baseUrl: '${effectiveBaseUrl}',
 });
 
 const url = openmapshot.centered([${parsedLon}, ${parsedLat}], ${parsedZoom}, {
@@ -102,7 +214,7 @@ const url = openmapshot.centered([${parsedLon}, ${parsedLat}], ${parsedZoom}, {
         const code = `import { createOpenMapShot } from '@openmapshot/client';
 
 const openmapshot = createOpenMapShot({
-  baseUrl: '${baseUrl.trim() || 'http://localhost:3000'}',
+  baseUrl: '${effectiveBaseUrl}',
 });
 
 const url = openmapshot.bounded([9.85, 53.48, 10.12, 53.62], {
@@ -127,7 +239,7 @@ const url = openmapshot.bounded([9.85, 53.48, 10.12, 53.62], {
       const code = `import { createOpenMapShot } from '@openmapshot/client';
 
 const openmapshot = createOpenMapShot({
-  baseUrl: '${baseUrl.trim() || 'http://localhost:3000'}',
+  baseUrl: '${effectiveBaseUrl}',
 });
 
 const url = openmapshot.automatic({
@@ -150,7 +262,7 @@ const url = openmapshot.automatic({
       };
     }
   }, [
-    baseUrl,
+    effectiveBaseUrl,
     format,
     hiDPI,
     includeMarkers,
