@@ -185,12 +185,19 @@ describe('bounded', () => {
 });
 
 describe('automatic', () => {
-  it('builds an auto-fit URL with optional padding and style', () => {
-    expect(
+  it('builds an auto-fit URL with optional padding and style and rejects missing overlays', () => {
+    expect(() =>
       automatic({
         baseUrl: 'https://maps.example.com',
       }),
-    ).toBe('https://maps.example.com/v1/static/liberty/auto/800x600.png');
+    ).toThrow(RangeError);
+
+    expect(
+      automatic({
+        baseUrl: 'https://maps.example.com',
+        markers: [{ position: [9.9937, 53.5511] }],
+      }),
+    ).toBe('https://maps.example.com/v1/static/liberty/auto/800x600.png?marker=9.9937%2C53.5511');
 
     expect(
       automatic({
@@ -198,9 +205,10 @@ describe('automatic', () => {
         style: MapStyle.DARK,
         padding: [20, 40, 60, 40],
         attribution: 'bottomleft',
+        markers: [{ position: [9.9937, 53.5511] }],
       }),
     ).toBe(
-      'https://maps.example.com/v1/static/dark/auto/800x600.png?attribution=bottomleft&padding=20%2C40%2C60%2C40',
+      'https://maps.example.com/v1/static/dark/auto/800x600.png?attribution=bottomleft&padding=20%2C40%2C60%2C40&marker=9.9937%2C53.5511',
     );
   });
 
@@ -211,6 +219,7 @@ describe('automatic', () => {
         width: 100,
         height: 100,
         padding: 50,
+        markers: [{ position: [9.9937, 53.5511] }],
       }),
     ).toThrow(RangeError);
   });
@@ -438,8 +447,9 @@ describe('createOpenMapShot', () => {
         style: MapStyle.POSITRON,
         format: 'jpg',
         attribution: 'bottomright',
+        markers: [{ position: [9.9937, 53.5511] }],
       }),
-    ).toBe('https://maps.example.com/v1/static/positron/auto/800x600.jpg');
+    ).toBe('https://maps.example.com/v1/static/positron/auto/800x600.jpg?marker=9.9937%2C53.5511');
   });
 
   it('supports defaultMarkerColor and per-call markerColor (omitted when no markers)', () => {

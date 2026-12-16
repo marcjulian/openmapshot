@@ -1,4 +1,4 @@
-import type { Gravity, OverlayOptions } from 'sharp';
+import sharp, { type Gravity, type OverlayOptions } from 'sharp';
 
 import type { AttributionPosition } from './validation';
 
@@ -14,16 +14,18 @@ const BASE_PILL_HEIGHT = 18;
 const BASE_MARGIN = 6;
 const BASE_FONT_SIZE = 10;
 const BASE_RADIUS = 3.5;
+const MAX_BADGE_CACHE_SIZE = 32;
 
-const badgeCache = new Map<string, Buffer>();
+interface RasterizedBadge {
+  data: Buffer;
+  width: number;
+  height: number;
+}
 
-function renderAttributionSvg(scale: number): Buffer {
-  const key = scale.toFixed(3);
-  const cached = badgeCache.get(key);
-  if (cached) {
-    return cached;
-  }
+const badgeCache = new Map<string, RasterizedBadge>();
+const inFlightBadges = new Map<string, Promise<RasterizedBadge>>();
 
+function buildAttributionSvg(scale: number): Buffer {
   const margin = Math.max(2, Math.round(BASE_MARGIN * scale));
   const pillWidth = Math.max(20, Math.round(BASE_PILL_WIDTH * scale));
   const pillHeight = Math.max(10, Math.round(BASE_PILL_HEIGHT * scale));
@@ -41,27 +43,72 @@ function renderAttributionSvg(scale: number): Buffer {
     `</svg>`,
   ].join('');
 
-  const buffer = Buffer.from(svg, 'utf8');
-  if (badgeCache.size < 32) {
-    badgeCache.set(key, buffer);
-  }
-  return buffer;
+  return Buffer.from(svg, 'utf8');
 }
 
-export function createAttributionOverlay(
+async function getOrRasterizeBadge(scale: number): Promise<RasterizedBadge> {
+  const key = scale.toFixed(3);
+  const cached = badgeCache.get(key);
+  if (cached) {
+    badgeCache.delete(key);
+    badgeCache.set(key, cached);
+    return cached;
+  }
+
+  const pending = inFlightBadges.get(key);
+  if (pending) {
+    return pending;
+  }
+
+  const promise = (async () => {
+    try {
+      const svg = buildAttributionSvg(scale);
+      const { data, info } = await sharp(svg)
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+
+      const entry: RasterizedBadge = {
+        data,
+        width: info.width,
+        height: info.height,
+      };
+
+      if (badgeCache.size >= MAX_BADGE_CACHE_SIZE) {
+        const oldestKey = badgeCache.keys().next().value;
+        badgeCache.delete(oldestKey!);
+      }
+      badgeCache.set(key, entry);
+      return entry;
+    } finally {
+      inFlightBadges.delete(key);
+    }
+  })();
+
+  inFlightBadges.set(key, promise);
+  return promise;
+}
+
+export async function createAttributionOverlay(
   position: AttributionPosition,
   pixelWidth: number,
   pixelHeight: number,
   ratio: 1 | 2,
-): OverlayOptions {
+): Promise<OverlayOptions> {
   const defaultTotalWidth = (BASE_PILL_WIDTH + BASE_MARGIN * 2) * ratio;
   const defaultTotalHeight = (BASE_PILL_HEIGHT + BASE_MARGIN * 2) * ratio;
 
   const fitScale = Math.min(1, pixelWidth / defaultTotalWidth, pixelHeight / defaultTotalHeight);
   const effectiveScale = ratio * fitScale;
+  const badge = await getOrRasterizeBadge(effectiveScale);
 
   return {
-    input: renderAttributionSvg(effectiveScale),
+    input: badge.data,
+    raw: {
+      width: badge.width,
+      height: badge.height,
+      channels: 4,
+    },
     gravity: GRAVITY_MAP[position],
   };
 }

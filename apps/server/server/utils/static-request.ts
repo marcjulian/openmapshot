@@ -17,7 +17,6 @@ export function createValidationError(issues: ValidationIssue[]): HTTPError {
   return new HTTPError({
     status: 400,
     statusText: 'Validation failed',
-    message: 'Validation failed',
     data: {
       issues,
       message: 'Validation failed',

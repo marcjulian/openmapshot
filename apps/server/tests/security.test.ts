@@ -90,9 +90,10 @@ describe('hasValidApiKey & evaluateAccess', () => {
       evaluateAccess(new Headers({ referer: 'file:///Users/test/index.html' }), config),
     ).toMatchObject({ allowed: false, status: 403 });
 
-    // Backend server call with API_KEY and no Referer -> allowed
+    // Backend server call with API_KEY and no Referer -> allowed (still sets Vary when origins configured)
     expect(evaluateAccess(new Headers({ 'x-api-key': 'server-secret' }), config)).toEqual({
       allowed: true,
+      varyOrigin: true,
     });
   });
 });

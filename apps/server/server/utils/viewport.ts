@@ -69,10 +69,13 @@ export function computeBoundsFromPoints(
   let maxLat = -Infinity;
 
   for (const [lon, lat] of points) {
-    if (lon < minLon) minLon = lon;
-    if (lon > maxLon) maxLon = lon;
-    if (lat < minLat) minLat = lat;
-    if (lat > maxLat) maxLat = lat;
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) {
+      throw new RangeError('Point coordinates must be finite numbers');
+    }
+    minLon = Math.min(minLon, lon);
+    maxLon = Math.max(maxLon, lon);
+    minLat = Math.min(minLat, lat);
+    maxLat = Math.max(maxLat, lat);
   }
 
   return { minLon, minLat, maxLon, maxLat };
@@ -85,10 +88,34 @@ export function fitBoundsToViewport({
   padding,
   singlePointZoom = DEFAULT_SINGLE_POINT_ZOOM,
 }: FitBoundsInput): CameraState {
+  if (
+    !Number.isFinite(bounds.minLon) ||
+    !Number.isFinite(bounds.minLat) ||
+    !Number.isFinite(bounds.maxLon) ||
+    !Number.isFinite(bounds.maxLat) ||
+    bounds.minLon > bounds.maxLon ||
+    bounds.minLat > bounds.maxLat
+  ) {
+    throw new RangeError('bounds must have finite coordinates with min <= max');
+  }
+
+  if (padding.top < 0 || padding.right < 0 || padding.bottom < 0 || padding.left < 0) {
+    throw new RangeError('padding values must be non-negative finite numbers');
+  }
+
+  if (!Number.isFinite(singlePointZoom)) {
+    throw new RangeError('singlePointZoom must be a finite number');
+  }
+
   const innerWidth = width - padding.left - padding.right;
   const innerHeight = height - padding.top - padding.bottom;
 
-  if (innerWidth <= 0 || innerHeight <= 0) {
+  if (
+    !Number.isFinite(innerWidth) ||
+    !Number.isFinite(innerHeight) ||
+    innerWidth <= 0 ||
+    innerHeight <= 0
+  ) {
     throw new RangeError(
       `padding (${padding.top},${padding.right},${padding.bottom},${padding.left}) exceeds image dimensions (${width}x${height})`,
     );
@@ -99,15 +126,15 @@ export function fitBoundsToViewport({
   const yMin = projectY(bounds.maxLat);
   const yMax = projectY(bounds.minLat);
 
-  const dx = Math.abs(xMax - xMin);
-  const dy = Math.abs(yMax - yMin);
+  const dx = xMax - xMin;
+  const dy = yMax - yMin;
 
   let zoom: number;
-  if (dx < 1e-12 && dy < 1e-12) {
+  if (dx === 0 && dy === 0) {
     zoom = clamp(singlePointZoom, MIN_ZOOM, MAX_ZOOM);
   } else {
-    const zoomX = dx > 1e-12 ? Math.log2(innerWidth / (TILE_SIZE * dx)) : MAX_ZOOM;
-    const zoomY = dy > 1e-12 ? Math.log2(innerHeight / (TILE_SIZE * dy)) : MAX_ZOOM;
+    const zoomX = Math.log2(innerWidth / (TILE_SIZE * dx));
+    const zoomY = Math.log2(innerHeight / (TILE_SIZE * dy));
     zoom = clamp(Math.min(zoomX, zoomY), MIN_ZOOM, MAX_ZOOM);
   }
 

@@ -6,6 +6,7 @@ import { createConcurrencyLimiter } from './concurrency';
 import env from './env';
 import { buildMarkersGeoJson, rasterizeMarkerImages } from './markers';
 import { buildPathsFillGeoJson, buildPathsLineGeoJson } from './paths';
+import { createResourceCache } from './resource-cache';
 import type { StyleJSON } from './styles';
 import type {
   AttributionOption,
@@ -48,6 +49,58 @@ const renderLimiter = createConcurrencyLimiter({
   maxConcurrent: env.MAX_CONCURRENT_RENDERS,
 });
 
+// MapLibre ResourceKind values: Source=2, Tile=3, Glyphs=4, SpriteImage=5, SpriteJSON=6
+const RESOURCE_KIND_SOURCE = 2;
+const RESOURCE_KIND_TILE = 3;
+const RESOURCE_KIND_GLYPHS = 4;
+const RESOURCE_KIND_SPRITE_IMAGE = 5;
+const RESOURCE_KIND_SPRITE_JSON = 6;
+
+const mapResourceCache = createResourceCache({
+  maxBytes: 128 * 1024 * 1024,
+  defaultTtlMs: 10 * 60_000,
+  ttlByKind: {
+    [RESOURCE_KIND_SOURCE]: 60 * 60_000,
+    [RESOURCE_KIND_TILE]: 10 * 60_000,
+    [RESOURCE_KIND_GLYPHS]: 24 * 60 * 60_000,
+    [RESOURCE_KIND_SPRITE_IMAGE]: 24 * 60 * 60_000,
+    [RESOURCE_KIND_SPRITE_JSON]: 24 * 60 * 60_000,
+  },
+});
+
+function handleMapResourceRequest(
+  req: { url: string; kind: number },
+  callback: (error?: Error, response?: { data: Uint8Array }) => void,
+): void {
+  mapResourceCache
+    .getOrFetch(req.url, req.kind, async () => {
+      const res = await fetch(req.url);
+      if (
+        res.status === 204 ||
+        (res.status === 404 &&
+          (req.kind === RESOURCE_KIND_TILE || req.kind === RESOURCE_KIND_GLYPHS))
+      ) {
+        return new Uint8Array(0);
+      }
+      if (!res.ok) {
+        throw new Error(`Failed to fetch map resource ${req.url}: HTTP ${res.status}`);
+      }
+      return new Uint8Array(await res.arrayBuffer());
+    })
+    .then(
+      (data) => {
+        if (data.byteLength === 0) {
+          callback();
+        } else {
+          callback(undefined, { data });
+        }
+      },
+      (error) => {
+        callback(error instanceof Error ? error : new Error(String(error)));
+      },
+    );
+}
+
 export async function renderStaticMap({
   style,
   position,
@@ -58,8 +111,15 @@ export async function renderStaticMap({
 }: RenderMapInput): Promise<RenderedMap> {
   const { lon, lat, zoom, bearing, pitch } = position;
   const { width, height, ratio, format } = size;
+  const pixelWidth = width * ratio;
+  const pixelHeight = height * ratio;
 
-  const markerImages = markers.length > 0 ? await rasterizeMarkerImages(markers, ratio) : [];
+  const [markerImages, attributionOverlay] = await Promise.all([
+    markers.length > 0 ? rasterizeMarkerImages(markers, ratio) : Promise.resolve([]),
+    attribution !== false
+      ? createAttributionOverlay(attribution, pixelWidth, pixelHeight, ratio)
+      : Promise.resolve(null),
+  ]);
 
   const rawBuffer = await renderLimiter.run(() =>
     renderMapBuffer({
@@ -78,9 +138,6 @@ export async function renderStaticMap({
     }),
   );
 
-  const pixelWidth = width * ratio;
-  const pixelHeight = height * ratio;
-
   let image = sharp(rawBuffer, {
     raw: {
       width: pixelWidth,
@@ -90,10 +147,8 @@ export async function renderStaticMap({
     },
   });
 
-  if (attribution !== false) {
-    image = image.composite([
-      createAttributionOverlay(attribution, pixelWidth, pixelHeight, ratio),
-    ]);
+  if (attributionOverlay !== null) {
+    image = image.composite([attributionOverlay]);
   }
 
   let encoded: Buffer;
@@ -102,13 +157,13 @@ export async function renderStaticMap({
       encoded = await image.png().toBuffer();
       break;
     case 'webp':
-      encoded = await image.webp().toBuffer();
+      encoded = await image.webp({ effort: 2 }).toBuffer();
       break;
     case 'jpeg':
       encoded = await image.jpeg().toBuffer();
       break;
     case 'avif':
-      encoded = await image.avif().toBuffer();
+      encoded = await image.avif({ effort: 2 }).toBuffer();
       break;
   }
 
@@ -147,7 +202,7 @@ async function renderMapBuffer({
   markerImages,
   paths,
 }: RenderMapBufferInput): Promise<Uint8Array> {
-  const map = new mbgl.Map({ ratio });
+  const map = new mbgl.Map({ ratio, request: handleMapResourceRequest });
 
   try {
     const styleCopy = structuredClone(style);
