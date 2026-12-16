@@ -4,7 +4,7 @@ import {
   evaluateAccess,
   isStaticMapPath,
   matchesAllowedOrigin,
-  parseHeaderHostname,
+  parseStrictOrigin,
 } from '../utils/access';
 import env from '../utils/env';
 
@@ -20,9 +20,6 @@ export default defineMiddleware((event) => {
 
   // Handle CORS preflight requests for browser fetch() calls
   if (event.req.method === 'OPTIONS') {
-    const rawOrigin = event.req.headers.get('origin');
-    const originHost = parseHeaderHostname(rawOrigin);
-
     if (ACCESS_CONFIG.allowedOrigins.length === 0) {
       return new Response(null, {
         status: 204,
@@ -35,11 +32,12 @@ export default defineMiddleware((event) => {
       });
     }
 
-    if (originHost && matchesAllowedOrigin(originHost, ACCESS_CONFIG.allowedOrigins)) {
+    const parsedOrigin = parseStrictOrigin(event.req.headers.get('origin'));
+    if (parsedOrigin && matchesAllowedOrigin(parsedOrigin.hostname, ACCESS_CONFIG.allowedOrigins)) {
       return new Response(null, {
         status: 204,
         headers: {
-          'Access-Control-Allow-Origin': rawOrigin!.trim(),
+          'Access-Control-Allow-Origin': parsedOrigin.origin,
           'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
           'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key',
           'Access-Control-Max-Age': '86400',

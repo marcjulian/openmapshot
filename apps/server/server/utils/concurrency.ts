@@ -20,8 +20,15 @@ export class ConcurrencyLimiter {
   private readonly queue: Array<() => void> = [];
 
   constructor(options: ConcurrencyLimiterOptions) {
-    this.maxConcurrent = Math.max(1, options.maxConcurrent);
-    this.maxQueue = options.maxQueue ?? this.maxConcurrent * 4;
+    if (!Number.isInteger(options.maxConcurrent) || options.maxConcurrent < 1) {
+      throw new RangeError('maxConcurrent must be a positive integer');
+    }
+    const maxQueue = options.maxQueue ?? options.maxConcurrent * 4;
+    if (!Number.isInteger(maxQueue) || maxQueue < 0) {
+      throw new RangeError('maxQueue must be a non-negative integer');
+    }
+    this.maxConcurrent = options.maxConcurrent;
+    this.maxQueue = maxQueue;
   }
 
   get activeCount(): number {
@@ -33,7 +40,16 @@ export class ConcurrencyLimiter {
   }
 
   async run<T>(task: () => Promise<T>): Promise<T> {
-    await this.acquire();
+    if (this.active < this.maxConcurrent) {
+      this.active += 1;
+    } else if (this.queue.length >= this.maxQueue) {
+      throw new RenderCapacityError();
+    } else {
+      await new Promise<void>((resolve) => {
+        this.queue.push(resolve);
+      });
+    }
+
     try {
       return await task();
     } finally {
@@ -41,27 +57,12 @@ export class ConcurrencyLimiter {
     }
   }
 
-  private acquire(): Promise<void> {
-    if (this.active < this.maxConcurrent) {
-      this.active += 1;
-      return Promise.resolve();
-    }
-
-    if (this.queue.length >= this.maxQueue) {
-      return Promise.reject(new RenderCapacityError());
-    }
-
-    return new Promise<void>((resolve) => {
-      this.queue.push(resolve);
-    });
-  }
-
   private release(): void {
     const next = this.queue.shift();
     if (next) {
       next();
     } else {
-      this.active = Math.max(0, this.active - 1);
+      this.active -= 1;
     }
   }
 }

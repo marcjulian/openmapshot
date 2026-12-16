@@ -9,6 +9,13 @@ export type AccessDecision =
   | { allowed: true; corsOrigin?: string; varyOrigin?: boolean }
   | { allowed: false; status: 401 | 403; error: string; message: string };
 
+export interface ParsedOrigin {
+  origin: string;
+  hostname: string;
+}
+
+const VALID_HOSTNAME_RE = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/;
+
 export function isStaticMapPath(pathname: string): boolean {
   return pathname === '/v1/static' || pathname.startsWith('/v1/static/');
 }
@@ -17,48 +24,68 @@ function sha256Digest(value: string): Buffer {
   return createHash('sha256').update(value, 'utf8').digest();
 }
 
-export function extractBearerOrApiKey(headers: Headers): string | null {
+function extractBearerToken(headers: Headers): string | null {
   const authHeader = headers.get('authorization');
-  if (authHeader) {
-    const match = /^bearer\s+(.+)$/i.exec(authHeader.trim());
-    if (match?.[1]) {
-      return match[1].trim();
-    }
+  if (!authHeader) {
+    return null;
   }
+  const match = /^bearer\s+(.+)$/i.exec(authHeader.trim());
+  return match ? match[1] : null;
+}
 
-  const apiKeyHeader = headers.get('x-api-key');
-  if (apiKeyHeader) {
-    const trimmed = apiKeyHeader.trim();
-    if (trimmed) {
-      return trimmed;
-    }
-  }
+function extractApiKeyHeader(headers: Headers): string | null {
+  const value = headers.get('x-api-key')?.trim();
+  return value || null;
+}
 
-  return null;
+export function extractBearerOrApiKey(headers: Headers): string | null {
+  return extractBearerToken(headers) ?? extractApiKeyHeader(headers);
 }
 
 export function hasValidApiKey(headers: Headers, expectedKey: string): boolean {
-  const provided = extractBearerOrApiKey(headers);
-  if (!provided) {
-    return false;
+  const expectedDigest = sha256Digest(expectedKey);
+  const bearer = extractBearerToken(headers);
+  if (bearer !== null && timingSafeEqual(sha256Digest(bearer), expectedDigest)) {
+    return true;
   }
-  return timingSafeEqual(sha256Digest(provided), sha256Digest(expectedKey));
+  const apiKey = extractApiKeyHeader(headers);
+  return apiKey !== null && timingSafeEqual(sha256Digest(apiKey), expectedDigest);
 }
 
-export function parseHeaderHostname(rawUrl: string | null): string | null {
-  if (!rawUrl) {
+export function parseStrictOrigin(rawUrl: string | null): ParsedOrigin | null {
+  if (rawUrl === null) {
     return null;
   }
   const trimmed = rawUrl.trim();
-  if (!trimmed || trimmed === 'null') {
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
     return null;
   }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return null;
+  }
+  if (parsed.href !== `${parsed.origin}/` || trimmed.endsWith('/')) {
+    return null;
+  }
+  return {
+    origin: parsed.origin,
+    hostname: parsed.hostname,
+  };
+}
+
+export function parseHeaderHostname(rawUrl: string | null): string | null {
+  if (rawUrl === null) {
+    return null;
+  }
+  const trimmed = rawUrl.trim();
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
       return null;
     }
-    return parsed.hostname.toLowerCase() || null;
+    return parsed.hostname;
   } catch {
     return null;
   }
@@ -66,14 +93,14 @@ export function parseHeaderHostname(rawUrl: string | null): string | null {
 
 export function matchesAllowedOrigin(hostname: string, rules: readonly string[]): boolean {
   const normalized = hostname.trim().toLowerCase();
-  if (!normalized) {
+  if (!VALID_HOSTNAME_RE.test(normalized)) {
     return false;
   }
 
-  for (const rule of rules) {
+  for (const rawRule of rules) {
+    const rule = rawRule.trim().toLowerCase();
     if (rule.startsWith('*.')) {
-      const suffix = rule.slice(1); // ".kiek.co"
-      if (normalized.length > suffix.length && normalized.endsWith(suffix)) {
+      if (normalized.endsWith(rule.slice(1))) {
         return true;
       }
     } else if (normalized === rule) {
@@ -97,16 +124,15 @@ export function evaluateAccess(headers: Headers, config: AccessConfig): AccessDe
     if (!hasOriginConfig) {
       return { allowed: true, corsOrigin: '*' };
     }
-    const rawOrigin = headers.get('origin');
-    const originHost = parseHeaderHostname(rawOrigin);
-    if (originHost && matchesAllowedOrigin(originHost, config.allowedOrigins)) {
-      return { allowed: true, corsOrigin: rawOrigin!.trim(), varyOrigin: true };
+    const parsedOrigin = parseStrictOrigin(headers.get('origin'));
+    if (parsedOrigin && matchesAllowedOrigin(parsedOrigin.hostname, config.allowedOrigins)) {
+      return { allowed: true, corsOrigin: parsedOrigin.origin, varyOrigin: true };
     }
-    return { allowed: true };
+    return { allowed: true, varyOrigin: true };
   }
 
   // If only API_KEY is configured, reject with 401 Unauthorized
-  if (hasApiKeyConfig && !hasOriginConfig) {
+  if (!hasOriginConfig) {
     return {
       allowed: false,
       status: 401,
@@ -115,12 +141,12 @@ export function evaluateAccess(headers: Headers, config: AccessConfig): AccessDe
     };
   }
 
-  // Check Origin first, then fall back to Referer (used by browser <img> requests)
+  // Strict Origin-first: when Origin header is present, never fall back to Referer
   const rawOrigin = headers.get('origin');
-  const originHost = parseHeaderHostname(rawOrigin);
-  if (originHost) {
-    if (matchesAllowedOrigin(originHost, config.allowedOrigins)) {
-      return { allowed: true, corsOrigin: rawOrigin!.trim(), varyOrigin: true };
+  if (rawOrigin !== null) {
+    const parsedOrigin = parseStrictOrigin(rawOrigin);
+    if (parsedOrigin && matchesAllowedOrigin(parsedOrigin.hostname, config.allowedOrigins)) {
+      return { allowed: true, corsOrigin: parsedOrigin.origin, varyOrigin: true };
     }
     return {
       allowed: false,
@@ -130,6 +156,7 @@ export function evaluateAccess(headers: Headers, config: AccessConfig): AccessDe
     };
   }
 
+  // Referer fallback when Origin is absent (used by browser <img> requests)
   const refererHost = parseHeaderHostname(headers.get('referer'));
   if (refererHost && matchesAllowedOrigin(refererHost, config.allowedOrigins)) {
     return { allowed: true, varyOrigin: true };

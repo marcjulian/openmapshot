@@ -102,6 +102,8 @@ optimization project.
 - Lint: not available here (repository uses `oxlint` with TypeScript 7.0.2; `@typescript-eslint/parser` does not support TypeScript 7 yet; run `pnpm lint` with `oxlint` instead).
 - Typecheck each oracle file after you edit it (Vitest strips types without
   checking them).
-- Oracle files: `packages/client/tests/**/*.oracle.ts`. Gap check: `pnpm exec oracle-gaps --package packages/client --config vitest.oracle.config.ts --source src/index.ts,src/polyline.ts --seed 20261215`.
+- Oracle files: `packages/client/tests/**/*.oracle.ts`, `apps/server/tests/**/*.oracle.ts`.
+  - Client gap check: `pnpm exec oracle-gaps --package packages/client --config vitest.oracle.config.ts --source src/index.ts,src/polyline.ts --seed 20261215`
+  - Server gap check: `pnpm exec oracle-gaps --package apps/server --config vitest.oracle.config.ts --source server/utils/access.ts,server/utils/rate-limit.ts,server/utils/concurrency.ts --seed 20261215 --pool threads`
 
 <!-- END @tanstack/oracles -->

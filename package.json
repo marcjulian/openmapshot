@@ -18,7 +18,7 @@
     "fmt": "oxfmt .",
     "fmt:check": "oxfmt --check .",
     "test": "pnpm -r test",
-    "test:oracles": "pnpm --filter @openmapshot/client test:oracles"
+    "test:oracles": "pnpm --filter @openmapshot/client test:oracles && pnpm --filter @openmapshot/server test:oracles"
   },
   "devDependencies": {
     "@tanstack/oracles": "0.0.7",
