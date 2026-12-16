@@ -279,7 +279,11 @@ export default defineHandler(async (event) => {
       paths: payload.paths,
     });
 
-    const body = new Uint8Array(rendered.buffer);
+    const body = new Uint8Array(
+      rendered.buffer.buffer as ArrayBuffer,
+      rendered.buffer.byteOffset,
+      rendered.buffer.byteLength,
+    );
 
     return new Response(body, {
       status: 200,

@@ -104,6 +104,6 @@ optimization project.
   checking them).
 - Oracle files: `packages/client/tests/**/*.oracle.ts`, `apps/server/tests/**/*.oracle.ts`.
   - Client gap check: `pnpm exec oracle-gaps --package packages/client --config vitest.oracle.config.ts --source src/index.ts,src/polyline.ts --seed 20261215`
-  - Server gap check: `pnpm exec oracle-gaps --package apps/server --config vitest.oracle.config.ts --source server/utils/access.ts,server/utils/rate-limit.ts,server/utils/concurrency.ts --seed 20261215 --pool threads`
+  - Server gap check: `pnpm exec oracle-gaps --package apps/server --config vitest.oracle.config.ts --source server/utils/access.ts,server/utils/rate-limit.ts,server/utils/concurrency.ts,server/utils/paths.ts,server/utils/viewport.ts,server/utils/static-request.ts,server/utils/colors.ts,server/utils/validation.ts,server/utils/resource-cache.ts --seed 20261215 --pool threads`
 
 <!-- END @tanstack/oracles -->
