@@ -1,5 +1,6 @@
 import { notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { Lightbox } from 'fumadocs-ui/components/image-zoom';
 import {
   DocsBody,
   DocsDescription,
@@ -87,7 +88,9 @@ function DocsPageInner({ path, title, description, markdownUrl }: DocsLoaderData
         />
       </div>
       <DocsBody>
-        <MDX components={useMDXComponents()} />
+        <Lightbox>
+          <MDX components={useMDXComponents()} />
+        </Lightbox>
       </DocsBody>
     </DocsPage>
   );
