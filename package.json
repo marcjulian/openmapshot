@@ -23,8 +23,8 @@
   "devDependencies": {
     "@tanstack/oracles": "0.0.7",
     "fast-check": "4.11.0",
-    "oxfmt": "0.82.0",
-    "oxlint": "1.97.0"
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0"
   },
-  "packageManager": "pnpm@12.29.0"
+  "packageManager": "pnpm@12.31.0"
 }

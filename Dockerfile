@@ -33,7 +33,7 @@ WORKDIR /app
 # --- Build Stage ---
 FROM base AS builder
 
-RUN npm install -g pnpm@12.29.0
+RUN npm install -g pnpm@12.31.0
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/docs/package.json ./apps/docs/
